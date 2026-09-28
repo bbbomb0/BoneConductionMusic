@@ -1,0 +1,15 @@
+.gradle/
+**/build/
+.idea/
+*.iml
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+/tmp/
+app/inspect_*/
+task_plan.md
+progress.md
+findings.md
+.kotlin/
