@@ -20,6 +20,12 @@
 
 > 0916C PCM 已验证设备：REDMI K80 Ultra，设备代号 **`dali`**，型号 **`25060RK16C`**，HyperOS **`OS4.0.3.0.XONCNXM`**。其他机型和 ROM 的专用路由尚未验证。
 
+## 1.2.6 PCM 生命周期修复候选
+
+本分支基于 1.2.5 build 10，提供 **1.2.6 / build 11 测试 APK**。正常停止、应用进程强杀和 Root wrapper 强杀后的 writer 退出与路由恢复已在 K80U 验证；遇到未知 PCM / 正在使用的 A2H 会拒绝启动，恢复失败不会再假报成功。
+
+**验收边界：** 酷狗持续播放时，PCM 已释放并读回 Off，但原厂 A2H 自动恢复仍未通过；一次 HAL 重评估请求也不能保证恢复。此候选不强制选择 A2H，不修改 A2HHook Lite、白名单或 DSP。详细复现、已修复问题与跨项目交接见 [PCM 生命周期修复说明](docs/PCM_LIFECYCLE_1.2.6.md)。正式下载入口仍指向已发布的 1.2.5。
+
 ## 1.2.5 能做什么
 
 - **系统音频 → PCM**：通过 Android `MediaProjection` / `AudioPlaybackCapture` 读取设备正在播放的音频；抖音已在 K80U 上经系统授权捕获并测得非零 PCM 输入。

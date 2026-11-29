@@ -32,19 +32,25 @@ public final class HapticService extends Service {
     private static volatile int activeSource = Prefs.SOURCE_SYSTEM;
     private static volatile int publicPeak;
     private static volatile String publicStatus = "已停止";
-    private static HapticService instance;
+    private static volatile HapticService instance;
+    private final java.util.concurrent.ExecutorService control =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> new Thread(r, "engine-control"));
+    private int executingStartId;
 
     /** Called on the main thread; finishes native cleanup before the Activity exits. */
     public static void stopForSafetyExit() {
         HapticService current = instance;
-        if (current != null) current.stopEverything(true);
+        if (current != null) {
+            try { current.control.submit(() -> current.stopEverything(true)).get(8, java.util.concurrent.TimeUnit.SECONDS); }
+            catch (Exception failure) { publicStatus = "正在由 Root 监督器完成释放"; }
+        }
     }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
-            updateStatus();
+            if (!control.isShutdown()) control.execute(() -> { if (alive) updateStatus(); });
             if (alive) handler.postDelayed(this, 1000);
         }
     };
@@ -54,6 +60,7 @@ public final class HapticService extends Service {
     private AudioRouter router;
     private MediaProjection projection;
     private boolean directPcmActive;
+    private boolean releaseConfirmed = true;
     private PowerManager.WakeLock wakeLock;
 
     public static boolean isAlive() {
@@ -91,9 +98,21 @@ public final class HapticService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? ACTION_RELOAD : intent.getAction();
         if (action == null) action = ACTION_RELOAD;
+        final String requestedAction = action;
+        // Meet Android's FGS deadline immediately; root waits run off the UI thread.
+        if (ACTION_START_MIC.equals(action)) startForegroundCompat(Prefs.SOURCE_MIC);
+        else if (ACTION_START_SYSTEM.equals(action)) startForegroundCompat(Prefs.SOURCE_SYSTEM);
+        control.execute(() -> {
+            executingStartId = startId;
+            handleAction(requestedAction, intent);
+        });
+        return START_NOT_STICKY;
+    }
+
+    private void handleAction(String action, Intent intent) {
         if (ACTION_STOP.equals(action)) {
             stopEverything(true);
-            return START_NOT_STICKY;
+            return;
         }
         if (ACTION_START_MIC.equals(action)) {
             startForegroundCompat(Prefs.SOURCE_MIC);
@@ -103,14 +122,19 @@ public final class HapticService extends Service {
             startForegroundCompat(Prefs.SOURCE_SYSTEM);
             if (obtainProjection(intent)) startEngine(Prefs.SOURCE_SYSTEM);
             else {
-                publicStatus = "录屏授权无效";
                 stopEverything(true);
+                publicStatus = "录屏授权无效";
             }
         } else if (ACTION_RELOAD.equals(action) && running) {
-            startForegroundCompat(activeSource);
-            startEngine(activeSource);
+            boolean wantsPcm = K80UDevice.isTarget()
+                    && (prefs.directPcmRoute() || activeSource == Prefs.SOURCE_MIC);
+            if (directPcmActive && wantsPcm && engine != null && engine.updateGain(prefs.gainPercent())) {
+                updateStatus();
+            } else {
+                startForegroundCompat(activeSource);
+                startEngine(activeSource);
+            }
         }
-        return START_NOT_STICKY;
     }
 
     private void startForegroundCompat(int source) {
@@ -139,9 +163,12 @@ public final class HapticService extends Service {
             projection.registerCallback(new MediaProjection.Callback() {
                 @Override
                 public void onStop() {
-                    publicStatus = "录屏授权已被系统撤销";
-                    projection = null;
-                    stopEverything(true);
+                    if (!control.isShutdown()) control.execute(() -> {
+                        if (projection == null) return;
+                        projection = null;
+                        stopEverything(true);
+                        publicStatus = "录屏授权已被系统撤销";
+                    });
                 }
             }, handler);
             return true;
@@ -152,9 +179,10 @@ public final class HapticService extends Service {
 
     private void startEngine(int source) {
         stopPipeline();
+        if (!releaseConfirmed) { updateNotification(); return; }
         if (!HighGainConsent.isGainAllowed(prefs.gainPercent())) {
+            stopEverything(true);
             publicStatus = "高增益尚未确认，请打开应用完成安全提示";
-            updateNotification();
             return;
         }
         activeSource = source;
@@ -167,9 +195,9 @@ public final class HapticService extends Service {
                 : new HapticOggSink(this, prefs, source);
         engine = new CaptureEngine(this, source, projection, output);
         if (!engine.start()) {
-            publicStatus = "引擎启动失败：" + engine.statusLine();
-            stopPipeline();
-            updateNotification();
+            String failure = "引擎启动失败：" + engine.statusLine();
+            stopEverything(true);
+            publicStatus = failure + (releaseConfirmed ? "\n本次资源已释放" : "\n路由释放未确认");
             return;
         }
         acquireWakeLock();
@@ -182,7 +210,9 @@ public final class HapticService extends Service {
         running = false;
         if (engine != null) {
             engine.stop();
-            engine = null;
+            releaseConfirmed = engine.isReleased();
+            if (!releaseConfirmed) publicStatus = "PCM 释放未确认：" + engine.statusLine();
+            else engine = null;
         }
         router.restore();
         directPcmActive = false;
@@ -193,14 +223,14 @@ public final class HapticService extends Service {
     private void stopEverything(boolean stopService) {
         stopPipeline();
         releaseProjection();
-        publicStatus = "已停止";
+        if (releaseConfirmed) publicStatus = "已停止 · 路由已释放";
         requestTileRefresh();
         if (stopService) {
             try {
                 stopForeground(STOP_FOREGROUND_REMOVE);
             } catch (Throwable ignored) {
             }
-            stopSelf();
+            stopSelfResult(executingStartId);
         }
     }
 
@@ -217,8 +247,14 @@ public final class HapticService extends Service {
 
     private void updateStatus() {
         if (engine != null && running) {
-            publicStatus = engine.statusLine();
-            publicPeak = engine.peakValue();
+            if (!engine.isRunning()) {
+                String failure = engine.statusLine();
+                stopEverything(true);
+                publicStatus = "输出已中断：" + failure + (releaseConfirmed ? "\n路由已释放" : "\n路由释放未确认");
+                requestTileRefresh();
+                return;
+            } else publicStatus = engine.statusLine();
+            publicPeak = engine == null ? 0 : engine.peakValue();
         }
         updateNotification();
     }
@@ -284,8 +320,11 @@ public final class HapticService extends Service {
         instance = null;
         alive = false;
         handler.removeCallbacks(ticker);
-        stopPipeline();
-        releaseProjection();
+        control.execute(() -> {
+            stopPipeline();
+            releaseProjection();
+        });
+        control.shutdown();
         super.onDestroy();
     }
 
