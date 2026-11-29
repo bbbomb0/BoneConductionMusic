@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
 }
 
 android {
@@ -12,13 +13,13 @@ android {
         applicationId 'com.k80uu.boneconduction'
         minSdk 29
         targetSdk 35
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 10
+        versionName '1.2.5'
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
     }
 
     buildFeatures {
@@ -37,8 +38,6 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.13.0'
     implementation 'top.yukonga.miuix.kmp:miuix-ui-android:0.9.4'
     implementation 'top.yukonga.miuix.kmp:miuix-preference-android:0.9.4'
-    implementation files('libs/shizuku-api-13.1.5.aar')
-    implementation files('libs/shizuku-aidl-13.1.5.aar')
-    implementation files('libs/shizuku-shared-13.1.5.aar')
-    implementation files('libs/shizuku-provider-13.1.5.aar')
+    implementation 'top.yukonga.miuix.kmp:miuix-nav-android:0.9.4'
+    testImplementation 'junit:junit:4.13.2'
 }

@@ -1,0 +1,67 @@
+{
+  "reference": "https://github.com/bbbomb0/A2HHook",
+  "local_reference_version": "2.0.0-lite",
+  "authorization": "Project owner requested reuse of About icons and three support artwork assets.",
+  "assets": [
+    {
+      "path": "app/src/main/res/drawable/ic_github.xml",
+      "source": "A2HHook Lite companion/app/src/main/res/drawable/ic_github.xml",
+      "sha256": "5ea9221609483c0b3f120d5290ca510927eb6e93f3560b05b3a9120ba81ecc6b",
+      "unchanged_from_reference": true
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_qq.xml",
+      "source": "A2HHook Lite companion/app/src/main/res/drawable/ic_qq.xml",
+      "sha256": "69a32919a35a458a7e14a78340476ca598ea0277cd6dab5a6829cb61713bef3e",
+      "unchanged_from_reference": true
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_heart.xml",
+      "source": "A2HHook Lite companion/app/src/main/res/drawable/ic_heart.xml",
+      "sha256": "376a6dd246ece95816eb326323332cca405a610b4490825e0fc7331f484d8234",
+      "unchanged_from_reference": true
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/coolapk.webp",
+      "source": "A2HHook Lite companion/app/src/main/res/drawable-nodpi/coolapk.webp",
+      "sha256": "8f0651b65cf6ebdca91c41e148edee7e2b1d40c999c13512934b97a9f1b764ea",
+      "unchanged_from_reference": true
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/payment_wechat_pay.webp",
+      "source": "A2HHook Lite companion/app/src/main/res/drawable-nodpi/payment_wechat_pay.webp",
+      "sha256": "ad1f92817bf925fe5b38930c36c882fcbe2f3a98aaa0c27f74456d51532b97b5",
+      "unchanged_from_reference": true
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/payment_wechat_reward.webp",
+      "source": "A2HHook Lite companion/app/src/main/res/drawable-nodpi/payment_wechat_reward.webp",
+      "sha256": "77ae86103dded9871b18abf541a3aeb1df14d54e59b866b8acb8f8560bd7873f",
+      "unchanged_from_reference": true
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/payment_alipay.webp",
+      "source": "A2HHook Lite companion/app/src/main/res/drawable-nodpi/payment_alipay.webp",
+      "sha256": "cba17db75a99bc1bc4b0082e456af7fed7a1b5942fbda160a29567ce8f54cb56",
+      "unchanged_from_reference": true
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/donate_wechat_pay.webp",
+      "source": "A2HHook Lite companion/app/src/main/res/drawable-nodpi/donate_wechat_pay.webp",
+      "sha256": "d89acb6a5df4037200a7d8adf501e10ee609263cc763256ba0f62dd03dab397a",
+      "unchanged_from_reference": true
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/donate_wechat.webp",
+      "source": "A2HHook Lite companion/app/src/main/res/drawable-nodpi/donate_wechat.webp",
+      "sha256": "ab55f3f2ebc83d583a65b75121de694aee2924f1060af63a056af7c589c01aa7",
+      "unchanged_from_reference": true
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/donate_alipay.webp",
+      "source": "A2HHook Lite companion/app/src/main/res/drawable-nodpi/donate_alipay.webp",
+      "sha256": "829735d840bb2222f63d62eb28d33267e4b2af2b19492fd5975325f1c65f2688",
+      "unchanged_from_reference": true
+    }
+  ]
+}

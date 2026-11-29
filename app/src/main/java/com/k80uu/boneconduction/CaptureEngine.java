@@ -1,6 +1,8 @@
 package com.k80uu.boneconduction;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioPlaybackCaptureConfiguration;
@@ -15,7 +17,7 @@ public final class CaptureEngine {
     private final Context context;
     private final int source;
     private final MediaProjection projection;
-    private final HapticOggSink output;
+    private final CaptureOutput output;
     private AudioRecord record;
     private Thread thread;
     private volatile boolean running;
@@ -23,7 +25,7 @@ public final class CaptureEngine {
     private volatile long frames;
     private volatile String error;
 
-    public CaptureEngine(Context context, int source, MediaProjection projection, HapticOggSink output) {
+    public CaptureEngine(Context context, int source, MediaProjection projection, CaptureOutput output) {
         this.context = context.getApplicationContext();
         this.source = source;
         this.projection = projection;
@@ -36,6 +38,12 @@ public final class CaptureEngine {
             record = source == Prefs.SOURCE_SYSTEM ? buildPlaybackRecord() : buildMicrophoneRecord();
             if (record == null || record.getState() != AudioRecord.STATE_INITIALIZED) {
                 error = "AudioRecord 初始化失败";
+                stop();
+                return false;
+            }
+            record.startRecording();
+            if (record.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                error = "AudioRecord 未进入 RECORDSTATE_RECORDING";
                 stop();
                 return false;
             }
@@ -57,6 +65,9 @@ public final class CaptureEngine {
 
     private AudioRecord buildPlaybackRecord() {
         if (projection == null) throw new IllegalStateException("没有录屏授权");
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            throw new SecurityException("麦克风权限未授予，无法开始音频捕获");
+        }
         AudioPlaybackCaptureConfiguration config = new AudioPlaybackCaptureConfiguration.Builder(projection)
                 .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
                 .addMatchingUsage(AudioAttributes.USAGE_GAME)
@@ -68,6 +79,9 @@ public final class CaptureEngine {
     }
 
     private AudioRecord buildMicrophoneRecord() {
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            throw new SecurityException("麦克风权限未授予");
+        }
         try {
             return commonBuilder().setAudioSource(MediaRecorder.AudioSource.UNPROCESSED).build();
         } catch (Throwable ignored) {
@@ -91,7 +105,6 @@ public final class CaptureEngine {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
         short[] buffer = new short[3840];
         try {
-            record.startRecording();
             while (running) {
                 int read = record.read(buffer, 0, buffer.length, AudioRecord.READ_BLOCKING);
                 if (read < 0) {
@@ -129,6 +142,10 @@ public final class CaptureEngine {
 
     public boolean isRunning() {
         return running;
+    }
+
+    public int peakValue() {
+        return peak;
     }
 
     public String statusLine() {

@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 public final class Prefs {
     public static final int SOURCE_SYSTEM = 0;
     public static final int SOURCE_MIC = 1;
+    private static final int DEFAULT_GAIN_PERCENT = 35;
 
     private final SharedPreferences data;
 
@@ -14,19 +15,20 @@ public final class Prefs {
     }
 
     public int gainPercent() {
-        return clamp(data.getInt("gain", 120), 10, 200);
+        // Only applies when the user has not saved a value; preserve any stored gain.
+        return clamp(data.getInt("gain", DEFAULT_GAIN_PERCENT), 10, 200);
     }
 
     public void setGainPercent(int value) {
         data.edit().putInt("gain", clamp(value, 10, 200)).apply();
     }
 
-    public boolean muteOriginal() {
-        return data.getBoolean("mute_original", true);
+    public boolean directPcmRoute() {
+        return data.getBoolean("direct_pcm_route", K80UDevice.isTarget());
     }
 
-    public void setMuteOriginal(boolean value) {
-        data.edit().putBoolean("mute_original", value).apply();
+    public void setDirectPcmRoute(boolean value) {
+        data.edit().putBoolean("direct_pcm_route", value).apply();
     }
 
     public boolean replayAudio() {
@@ -47,20 +49,28 @@ public final class Prefs {
         data.edit().putBoolean("earpiece", value).apply();
     }
 
-    public boolean forceAndroidOggHaptics() {
-        return data.getBoolean("force_android_ogg_haptics", false);
-    }
-
-    public void setForceAndroidOggHaptics(boolean value) {
-        data.edit().putBoolean("force_android_ogg_haptics", value).apply();
-    }
-
     public int lastSource() {
         return data.getInt("last_source", SOURCE_SYSTEM);
     }
 
     public void setLastSource(int source) {
         data.edit().putInt("last_source", source).apply();
+    }
+
+    public int themeMode() {
+        return clamp(data.getInt("theme_mode", 0), 0, 2);
+    }
+
+    public void setThemeMode(int value) {
+        data.edit().putInt("theme_mode", clamp(value, 0, 2)).apply();
+    }
+
+    public int accentPalette() {
+        return clamp(data.getInt("accent_palette", 0), 0, 2);
+    }
+
+    public void setAccentPalette(int value) {
+        data.edit().putInt("accent_palette", clamp(value, 0, 2)).apply();
     }
 
     private static int clamp(int value, int min, int max) {

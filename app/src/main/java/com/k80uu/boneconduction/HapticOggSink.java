@@ -19,7 +19,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public final class HapticOggSink {
+public final class HapticOggSink implements CaptureOutput {
     private static final String TAG = "BoneOgg";
     private static final int RATE = 48000;
     // Short segments keep the replay path responsive to pause/stop. A longer
@@ -38,7 +38,6 @@ public final class HapticOggSink {
     private final int segmentGainPercent;
     private final boolean replayAudio;
     private final boolean earpiece;
-    private final boolean forceAndroidOggHaptics;
     private final short[] accumulator = new short[SEGMENT_FRAMES * INPUT_CH];
     private final ArrayBlockingQueue<short[]> encodeQueue = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
     private final ArrayDeque<File> playbackQueue = new ArrayDeque<>();
@@ -72,7 +71,6 @@ public final class HapticOggSink {
         this.segmentGainPercent = prefs.gainPercent();
         this.replayAudio = source == Prefs.SOURCE_SYSTEM && prefs.replayAudio();
         this.earpiece = prefs.earpiece();
-        this.forceAndroidOggHaptics = prefs.forceAndroidOggHaptics();
     }
 
     public void setSessionListener(SessionListener listener) {
@@ -83,11 +81,7 @@ public final class HapticOggSink {
         if (running) return true;
         boolean hapticPlaybackSupported = Build.VERSION.SDK_INT >= 29 && AudioManager.isHapticPlaybackSupported();
         boolean oggAvailable = OggEncoder.isAvailable();
-        if (!oggAvailable && forceAndroidOggHaptics) {
-            error = "强制 OGG 试验无法开始：OGG 编码器不可用";
-            return false;
-        }
-        if ((!hapticPlaybackSupported && !forceAndroidOggHaptics) || !oggAvailable) {
+        if (!hapticPlaybackSupported || !oggAvailable) {
             fallbackReason = !oggAvailable ? "OGG 编码器不可用" : "设备不支持系统音频触觉";
             fallback = new HapticOutput(context, replayAudio, earpiece, segmentGainPercent);
             return fallback.start();
@@ -252,7 +246,7 @@ public final class HapticOggSink {
         MediaPlayer player = new MediaPlayer();
         try {
             AudioAttributes.Builder attributes = new AudioAttributes.Builder()
-                    .setUsage(earpiece && !forceAndroidOggHaptics
+                    .setUsage(earpiece
                             ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .setAllowedCapturePolicy(AudioAttributes.ALLOW_CAPTURE_BY_ALL);
@@ -354,7 +348,6 @@ public final class HapticOggSink {
 
     public String modeName() {
         return fallback == null ? "三声道 OGG ANDROID_HAPTIC=1"
-                + (forceAndroidOggHaptics ? "（强制试验/USAGE_MEDIA）" : "")
                 : fallback.modeName() + "（" + fallbackReason + "）";
     }
 

@@ -1,7 +1,6 @@
 package com.k80uu.boneconduction;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
@@ -26,12 +25,20 @@ public final class HapticService extends Service {
     public static final String EXTRA_RESULT_CODE = "projection_result_code";
     public static final String EXTRA_RESULT_DATA = "projection_result_data";
 
-    private static final String CHANNEL = "bone_engine";
+    private static final String CHANNEL = BoneApp.CHANNEL_ID;
     private static final int NOTIFICATION_ID = 64018;
     private static volatile boolean alive;
     private static volatile boolean running;
     private static volatile int activeSource = Prefs.SOURCE_SYSTEM;
+    private static volatile int publicPeak;
     private static volatile String publicStatus = "已停止";
+    private static HapticService instance;
+
+    /** Called on the main thread; finishes native cleanup before the Activity exits. */
+    public static void stopForSafetyExit() {
+        HapticService current = instance;
+        if (current != null) current.stopEverything(true);
+    }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -44,9 +51,9 @@ public final class HapticService extends Service {
 
     private Prefs prefs;
     private CaptureEngine engine;
-    private SessionMuter muter;
     private AudioRouter router;
     private MediaProjection projection;
+    private boolean directPcmActive;
     private PowerManager.WakeLock wakeLock;
 
     public static boolean isAlive() {
@@ -65,12 +72,16 @@ public final class HapticService extends Service {
         return publicStatus;
     }
 
+    public static int inputPeak() {
+        return publicPeak;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
+        instance = this;
         alive = true;
         prefs = new Prefs(this);
-        muter = new SessionMuter();
         router = new AudioRouter(this);
         ensureChannel();
         handler.post(ticker);
@@ -141,10 +152,19 @@ public final class HapticService extends Service {
 
     private void startEngine(int source) {
         stopPipeline();
+        if (!HighGainConsent.isGainAllowed(prefs.gainPercent())) {
+            publicStatus = "高增益尚未确认，请打开应用完成安全提示";
+            updateNotification();
+            return;
+        }
         activeSource = source;
         prefs.setLastSource(source);
-        if (prefs.earpiece()) router.startEarpiece();
-        HapticOggSink output = new HapticOggSink(this, prefs, source);
+        directPcmActive = K80UDevice.isTarget()
+                && (prefs.directPcmRoute() || source == Prefs.SOURCE_MIC);
+        if (prefs.earpiece() && !directPcmActive) router.startEarpiece();
+        CaptureOutput output = directPcmActive
+                ? new PcmRouteSink(this, prefs.gainPercent())
+                : new HapticOggSink(this, prefs, source);
         engine = new CaptureEngine(this, source, projection, output);
         if (!engine.start()) {
             publicStatus = "引擎启动失败：" + engine.statusLine();
@@ -152,8 +172,6 @@ public final class HapticService extends Service {
             updateNotification();
             return;
         }
-        muter.noteOwnSession(engine.outputSessionId());
-        if (source == Prefs.SOURCE_SYSTEM && prefs.muteOriginal()) muter.start();
         acquireWakeLock();
         running = true;
         updateStatus();
@@ -162,12 +180,13 @@ public final class HapticService extends Service {
 
     private void stopPipeline() {
         running = false;
-        muter.stop();
         if (engine != null) {
             engine.stop();
             engine = null;
         }
         router.restore();
+        directPcmActive = false;
+        publicPeak = 0;
         releaseWakeLock();
     }
 
@@ -199,22 +218,13 @@ public final class HapticService extends Service {
     private void updateStatus() {
         if (engine != null && running) {
             publicStatus = engine.statusLine();
-            if (activeSource == Prefs.SOURCE_SYSTEM && prefs.muteOriginal()) {
-                publicStatus += "\n" + muter.statusLine();
-            }
+            publicPeak = engine.peakValue();
         }
         updateNotification();
     }
 
     private void ensureChannel() {
-        NotificationManager manager = getSystemService(NotificationManager.class);
-        if (manager.getNotificationChannel(CHANNEL) != null) return;
-        NotificationChannel channel = new NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("系统音频/麦克风转换为马达触觉的运行状态");
-        channel.setSound(null, null);
-        channel.enableVibration(false);
-        channel.setShowBadge(false);
-        manager.createNotificationChannel(channel);
+        BoneApp.ensureNotificationChannel(this);
     }
 
     private Notification buildNotification() {
@@ -222,7 +232,9 @@ public final class HapticService extends Service {
         PendingIntent content = PendingIntent.getActivity(this, 1, settings, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Intent stop = new Intent(this, HapticService.class).setAction(ACTION_STOP);
         PendingIntent stopAction = PendingIntent.getService(this, 2, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        String title = running ? "骨传导音乐 · 运行中" : "骨传导音乐 · 准备中";
+        String title = getString(running
+                ? R.string.notification_title_running
+                : R.string.notification_title_ready);
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_haptic)
                 .setContentTitle(title)
@@ -269,6 +281,7 @@ public final class HapticService extends Service {
 
     @Override
     public void onDestroy() {
+        instance = null;
         alive = false;
         handler.removeCallbacks(ticker);
         stopPipeline();
