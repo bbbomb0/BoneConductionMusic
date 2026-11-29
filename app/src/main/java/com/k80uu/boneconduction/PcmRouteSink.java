@@ -58,8 +58,9 @@ public final class PcmRouteSink implements CaptureOutput {
             streamer.setExecutable(true, true);
             streamer.setReadable(true, true);
             route.setReadable(true, true);
-            File handoff = copyAsset("pcm_handoff.dex", "pcm_handoff_v126.dex");
+            File handoff = copyAsset("pcm_handoff", "pcm_handoff_v126");
             handoff.setReadable(true, true);
+            handoff.setExecutable(true, true);
             routeScript = route;
             String stat = new String(java.nio.file.Files.readAllBytes(
                     java.nio.file.Paths.get("/proc/self/stat")), StandardCharsets.UTF_8);
@@ -289,4 +290,14 @@ public final class PcmRouteSink implements CaptureOutput {
 
     @Override
     public boolean isReleased() { return process == null && releaseConfirmed; }
+
+    public String releaseStatus() {
+        String detail = diagnosticLog();
+        if (!releaseConfirmed) return "PCM 释放未确认";
+        if (detail.contains("hal_stop=confirmed")) return detail.contains("next_source=A2H")
+                ? "PCM 已释放 · HAL 停止通知已确认 · A2H 已选中（出振未测）"
+                : "PCM 已释放 · HAL 停止通知已确认 · 等待系统 A2H 策略";
+        if (detail.contains("hal_stop=unsupported")) return "PCM 已释放 · 当前 ROM 尚未验证 HAL 交接";
+        return "PCM 已释放 · HAL 停止通知未确认";
+    }
 }

@@ -161,6 +161,10 @@ public final class CaptureEngine {
 
     public boolean isReleased() { return output.isReleased() && (thread == null || !thread.isAlive()); }
 
+    public String releaseStatus() {
+        return output instanceof PcmRouteSink ? ((PcmRouteSink) output).releaseStatus() : "路由已释放";
+    }
+
     public void stop() {
         running = false;
         if (record != null) {

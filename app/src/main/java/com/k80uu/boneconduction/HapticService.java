@@ -61,6 +61,7 @@ public final class HapticService extends Service {
     private MediaProjection projection;
     private boolean directPcmActive;
     private boolean releaseConfirmed = true;
+    private String releaseStatus = "路由已释放";
     private PowerManager.WakeLock wakeLock;
 
     public static boolean isAlive() {
@@ -211,6 +212,7 @@ public final class HapticService extends Service {
         if (engine != null) {
             engine.stop();
             releaseConfirmed = engine.isReleased();
+            releaseStatus = engine.releaseStatus();
             if (!releaseConfirmed) publicStatus = "PCM 释放未确认：" + engine.statusLine();
             else engine = null;
         }
@@ -223,7 +225,7 @@ public final class HapticService extends Service {
     private void stopEverything(boolean stopService) {
         stopPipeline();
         releaseProjection();
-        if (releaseConfirmed) publicStatus = "已停止 · 路由已释放";
+        if (releaseConfirmed) publicStatus = "已停止 · " + releaseStatus;
         requestTileRefresh();
         if (stopService) {
             try {

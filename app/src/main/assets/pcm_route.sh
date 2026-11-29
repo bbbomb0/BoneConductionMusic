@@ -3,7 +3,7 @@
 set -u
 TINYMIX=/system/bin/tinymix
 ROOT=/data/adb/soundengine
-HANDOFF=${0%/*}/pcm_handoff_v126.dex
+HANDOFF=${0%/*}/pcm_handoff_v126
 STATE=$ROOT/pcm-state
 SETSID=/system/bin/setsid
 umask 077
@@ -46,7 +46,7 @@ valid_controls() {
 clear_state() {
   old_token=$(field token)
   case "$old_token" in ''|*[!a-zA-Z0-9_-]*) :;; *) rm -f "$ROOT/cancel-$old_token";; esac
-  for key in token boot app_pid app_start shell_pid shell_start writer_pid writer_start base_source base_slot base_ch1 base_ch2; do rm -f "$STATE/$key"; done
+  for key in token boot app_pid app_start shell_pid shell_start writer_pid writer_start base_source base_slot base_ch1 base_ch2 released; do rm -f "$STATE/$key"; done
   rmdir "$STATE"
 }
 result() {
@@ -87,15 +87,23 @@ restore() {
   set_ctl "$CH2" "$b2" || ok=0
   set_ctl "$SLOT" "$bp" || ok=0
   if [ "$ok" = 1 ] && [ "$(read_enum "$SOURCE")" = "$bs" ] && [ "$(read_bool "$CH1")" = "$b1" ] && [ "$(read_bool "$CH2")" = "$b2" ] && [ "$(read_enum "$SLOT")" = "$bp" ]; then
-    result 'ROUTE_RESTORED source=Off verified=1'
-    clear_state || return 1
-    # Only notify HAL after our PCM is closed and Off has been read back.
-    # This is a policy request, never proof of A2H activity and never a mixer override.
-    if [ -r "$HANDOFF" ]; then
-      CLASSPATH="$HANDOFF" /system/bin/timeout 3 /system/bin/app_process /system/bin PcmHandoff || echo HAL_REEVAL=failed_or_timed_out
-      hs=$(read_enum "$SOURCE") || hs=UNKNOWN
-      echo "HAL_HANDOFF source=$hs policy_and_activity_not_verified=1"
+    # Commit our verified release while holding FD9. Native helper checks this
+    # receipt, dead writer, current-ROM hash and exclusive PCM-node reservation.
+    field token > "$STATE/released" || return 1
+    handoff=failed
+    if [ -x "$HANDOFF" ]; then
+      reply=$(/system/bin/timeout 2 "$HANDOFF" "$(field token)" 9>&9 2>&1)
+      hr=$?
+      if [ "$hr" = 0 ] && [ "$reply" = 'HAL_STOP=confirmed ack=0100 no_pcm_data_written=1' ]; then handoff=confirmed
+      elif [ "$hr" = 10 ] && [ "$reply" = 'HAL_STOP=unsupported_profile' ]; then handoff=unsupported
+      fi
+    else reply='HAL_STOP=failed reason=helper_missing'; hr=127
     fi
+    printf '%s %s exit=%s\n' "$(field token)" "$reply" "$hr" > "$ROOT/last-handoff"
+    echo "$reply exit=$hr"
+    hs=$(read_enum "$SOURCE") || hs=UNKNOWN
+    result "ROUTE_RESTORED source=Off verified=1 hal_stop=$handoff next_source=$hs acoustic_output_not_verified=1"
+    clear_state || return 1
     return 0
   fi
   result ROUTE_ERROR=restore_unverified

@@ -63,7 +63,7 @@ public final class PcmSelfTestEngine {
             result = "PCM 自检失败：" + failure.getClass().getSimpleName() + " · " + failure.getMessage();
         } finally {
             active.stop();
-            result += active.isReleased() ? "\n路由已释放并读回确认" : "\n路由释放未确认\n" + active.statusLine();
+            result += active.isReleased() ? "\n" + active.releaseStatus() : "\n路由释放未确认\n" + active.statusLine();
             sink = null;
             running = false;
         }

@@ -69,6 +69,8 @@ for name, source, ch1, ch2, fail in [('off_eof', 'Off', 0, 0, False), ('unknown_
     root(f'rm -f {D}/fail; sh {D}/route --recover >/dev/null 2>&1; true')
 print(json.dumps(dict(label=args.label, results=results), ensure_ascii=False, indent=2))
 (HERE / (args.label.lower() + '-route-results.json')).write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding='utf-8')
+if args.label.upper() == 'MODIFIED':
+    assert all(x['passed'] for x in results), results
 
 
 if args.label.upper() == 'MODIFIED':
@@ -101,3 +103,35 @@ if args.label.upper() == 'MODIFIED':
     (HERE/'supervisor-results.json').write_text(json.dumps(extra,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps(extra,ensure_ascii=False,indent=2))
     assert all(x['passed'] for x in extra)
+    # Exercise the real release ordering and ACK reporting with an isolated helper.
+    # The mock cannot open real audio nodes or notify the HAL.
+    handoff = r'''#!/system/bin/sh
+D=/data/local/tmp/bcm-pcm-fixture
+S=$D/supervisor/pcm-state
+[ "$(cat "$S/released")" = "$1" ] && [ "$(cat "$S/token")" = "$1" ] || exit 90
+[ "$(cat "$D/source"),$(cat "$D/ch1"),$(cat "$D/ch2")" = Off,0,0 ] || exit 91
+flock -n 9 9>&9 || exit 92
+p=$(cat "$S/writer_pid")
+if [ -r /proc/$p/stat ] && [ "$(sed 's/.*) //' /proc/$p/stat | cut -d ' ' -f1)" != Z ]; then exit 93; fi
+cat "$D/ack"
+exit "$(cat "$D/ack-exit")"
+'''
+    (HERE/'mock-handoff.sh').write_text(handoff,encoding='utf-8',newline='\n')
+    adb('push',str(HERE/'mock-handoff.sh'),D+'/pcm_handoff_v126')
+    root(f'chmod 755 {D}/pcm_handoff_v126')
+    ack_results=[]
+    for name, reply, code, expected in [
+        ('ack', 'HAL_STOP=confirmed ack=0100 no_pcm_data_written=1', 0, 'confirmed'),
+        ('bad_ack', 'HAL_STOP=failed reason=ack errno=0', 9, 'failed'),
+        ('forged_success', 'HAL_STOP=confirmed ack=0100 no_pcm_data_written=1', 9, 'failed'),
+        ('unsupported', 'HAL_STOP=unsupported_profile', 10, 'unsupported')]:
+        root(f'rm -f {D}/fail {D}/played; echo Off >{D}/source; echo 2 >{D}/slot; echo 0 >{D}/ch1; echo 0 >{D}/ch2; '
+             f'echo {shlex.quote(reply)} >{D}/ack; echo {code} >{D}/ack-exit')
+        command=f'''printf '\\000\\000' | sh {D}/route {D}/writer fixture-{name} $$ $(sed 's/.*) //' /proc/$$/stat | awk '{{print $20}}'); echo EXIT=$?'''
+        output=root(command)
+        passed=f'hal_stop={expected}' in output and 'ROUTE_RESTORED' in output and 'EXIT=0' in output
+        ack_results.append(dict(case=name,passed=passed,output=output))
+    root(f'rm -f {D}/pcm_handoff_v126')
+    (HERE/'handoff-results.json').write_text(json.dumps(ack_results,ensure_ascii=False,indent=2),encoding='utf-8')
+    print(json.dumps(ack_results,ensure_ascii=False,indent=2))
+    assert all(x['passed'] for x in ack_results),ack_results
