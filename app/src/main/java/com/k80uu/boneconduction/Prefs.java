@@ -39,6 +39,17 @@ public final class Prefs {
         data.edit().putBoolean("pcm_voice_clarity", value).apply();
     }
 
+    public int musicMode() {
+        int mode = data.getInt("pcm_music_mode", -1);
+        if (mode >= PcmLeveler.RAW && mode <= PcmLeveler.BOOST) return mode;
+        return data.getBoolean("pcm_music_loudness", false) ? PcmLeveler.BOOST : PcmLeveler.RAW;
+    }
+
+    public void setMusicMode(int mode) {
+        if (mode < PcmLeveler.RAW || mode > PcmLeveler.BOOST) throw new IllegalArgumentException("unknown PCM mode");
+        data.edit().putInt("pcm_music_mode", mode).putBoolean("pcm_music_loudness", mode == PcmLeveler.BOOST).apply();
+    }
+
     public boolean replayAudio() {
         // Captured system audio is already audible from the source app. Replaying it
         // by default creates a delayed duplicate when ROM-level muting is rejected.

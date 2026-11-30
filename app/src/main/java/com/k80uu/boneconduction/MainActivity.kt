@@ -169,6 +169,8 @@ class MainActivity : ComponentActivity() {
         private set
     internal var voiceClarity by mutableStateOf(false)
         private set
+    internal var musicMode by mutableIntStateOf(PcmLeveler.RAW)
+        private set
     internal var gainPercent by mutableIntStateOf(100)
         private set
     internal var replayAudio by mutableStateOf(false)
@@ -194,6 +196,7 @@ class MainActivity : ComponentActivity() {
         gainPercent = prefs.gainPercent()
         directPcmRoute = prefs.directPcmRoute()
         voiceClarity = prefs.voiceClarity()
+        musicMode = prefs.musicMode()
         replayAudio = prefs.replayAudio()
         earpiece = prefs.earpiece()
         themeMode = prefs.themeMode()
@@ -319,6 +322,11 @@ class MainActivity : ComponentActivity() {
     internal fun toggleVoiceClarity(value: Boolean) {
         prefs.setVoiceClarity(value)
         voiceClarity = value
+    }
+
+    internal fun selectMusicMode(value: Int) {
+        prefs.setMusicMode(value)
+        musicMode = value
     }
 
     internal fun setReplayAudio(value: Boolean) {
@@ -591,8 +599,16 @@ private fun BoneConductionApp(activity: MainActivity) {
                                 checked = activity.voiceClarity,
                                 onCheckedChange = activity::toggleVoiceClarity,
                                 title = "人声清晰对比",
-                                summary = "只对实时 PCM 直通生效。开启减弱低频，关闭恢复原声，可在播放时切换。",
+                                summary = "只对实时 PCM 直通生效。开启减弱低频，关闭取消滤波，可在播放时切换。",
                             )
+                            if (activity.directPcmRoute) {
+                                OverlayDropdownPreference(
+                                    title = "系统音频动态",
+                                    items = listOf("原声", "只限峰，不增响", "柔和增响"),
+                                    selectedIndex = activity.musicMode,
+                                    onSelectedIndexChange = activity::selectMusicMode,
+                                )
+                            }
                         } else {
                             Text(
                                 text = "此设备未匹配 K80U / dali。0916C PCM 直通不会启用。",

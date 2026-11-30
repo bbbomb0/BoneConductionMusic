@@ -19,6 +19,7 @@ public final class PcmRouteSink implements CaptureOutput {
     private final int gainPercent;
     private final Prefs livePrefs;
     private final PcmTone tone = new PcmTone();
+    private final PcmLeveler leveler;
     private final Object logLock = new Object();
     private final StringBuilder log = new StringBuilder();
     private final CountDownLatch routeConfigured = new CountDownLatch(1);
@@ -30,13 +31,14 @@ public final class PcmRouteSink implements CaptureOutput {
     private volatile String error;
 
     public PcmRouteSink(Context context, int gainPercent) {
-        this(context, gainPercent, null);
+        this(context, gainPercent, null, false);
     }
 
-    PcmRouteSink(Context context, int gainPercent, Prefs livePrefs) {
+    PcmRouteSink(Context context, int gainPercent, Prefs livePrefs, boolean systemMusic) {
         this.context = context.getApplicationContext();
         this.gainPercent = gainPercent;
         this.livePrefs = livePrefs;
+        leveler = systemMusic ? new PcmLeveler(gainPercent) : null;
     }
 
     @Override
@@ -163,8 +165,10 @@ public final class PcmRouteSink implements CaptureOutput {
         int framesInChunk = shortCount / 2;
         byte[] mono = new byte[framesInChunk * 2];
         boolean clarity = livePrefs != null && livePrefs.voiceClarity();
+        int mode = leveler == null ? PcmLeveler.RAW : livePrefs.musicMode();
         for (int frame = 0; frame < framesInChunk; frame++) {
-            int scaled = tone.sample(stereo[frame * 2], stereo[frame * 2 + 1], gainPercent, clarity);
+            int sample = tone.scaled(stereo[frame * 2], stereo[frame * 2 + 1], gainPercent, clarity);
+            int scaled = leveler == null ? PcmTone.limit(sample) : leveler.sample(sample, mode);
             mono[frame * 2] = (byte) (scaled & 0xff);
             mono[frame * 2 + 1] = (byte) ((scaled >>> 8) & 0xff);
         }
