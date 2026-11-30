@@ -167,6 +167,8 @@ class MainActivity : ComponentActivity() {
         private set
     internal var directPcmRoute by mutableStateOf(false)
         private set
+    internal var voiceClarity by mutableStateOf(false)
+        private set
     internal var gainPercent by mutableIntStateOf(100)
         private set
     internal var replayAudio by mutableStateOf(false)
@@ -191,6 +193,7 @@ class MainActivity : ComponentActivity() {
         prefs = Prefs(this)
         gainPercent = prefs.gainPercent()
         directPcmRoute = prefs.directPcmRoute()
+        voiceClarity = prefs.voiceClarity()
         replayAudio = prefs.replayAudio()
         earpiece = prefs.earpiece()
         themeMode = prefs.themeMode()
@@ -311,6 +314,11 @@ class MainActivity : ComponentActivity() {
         prefs.setDirectPcmRoute(value)
         HapticService.reload(this)
         if (!value) toast("已切换到通用兼容触觉；K80U歌曲直通请保持此开关开启")
+    }
+
+    internal fun toggleVoiceClarity(value: Boolean) {
+        prefs.setVoiceClarity(value)
+        voiceClarity = value
     }
 
     internal fun setReplayAudio(value: Boolean) {
@@ -578,6 +586,12 @@ private fun BoneConductionApp(activity: MainActivity) {
                                 onCheckedChange = activity::setDirectPcmRoute,
                                 title = "0916C 原始 PCM 直通",
                                 summary = "系统音频可切换通路；K80U 麦克风始终直送 CS40L26 PCM。启动失败会明确报错，不会自动切回波形。",
+                            )
+                            SwitchPreference(
+                                checked = activity.voiceClarity,
+                                onCheckedChange = activity::toggleVoiceClarity,
+                                title = "人声清晰对比",
+                                summary = "只对实时 PCM 直通生效。开启减弱低频，关闭恢复原声，可在播放时切换。",
                             )
                         } else {
                             Text(

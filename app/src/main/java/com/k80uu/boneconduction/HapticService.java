@@ -163,7 +163,7 @@ public final class HapticService extends Service {
                 && (prefs.directPcmRoute() || source == Prefs.SOURCE_MIC);
         if (prefs.earpiece() && !directPcmActive) router.startEarpiece();
         CaptureOutput output = directPcmActive
-                ? new PcmRouteSink(this, prefs.gainPercent())
+                ? new PcmRouteSink(this, prefs.gainPercent(), prefs)
                 : new HapticOggSink(this, prefs, source);
         engine = new CaptureEngine(this, source, projection, output);
         if (!engine.start()) {

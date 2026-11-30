@@ -31,6 +31,14 @@ public final class Prefs {
         data.edit().putBoolean("direct_pcm_route", value).apply();
     }
 
+    public boolean voiceClarity() {
+        return data.getBoolean("pcm_voice_clarity", false);
+    }
+
+    public void setVoiceClarity(boolean value) {
+        data.edit().putBoolean("pcm_voice_clarity", value).apply();
+    }
+
     public boolean replayAudio() {
         // Captured system audio is already audible from the source app. Replaying it
         // by default creates a delayed duplicate when ROM-level muting is rejected.

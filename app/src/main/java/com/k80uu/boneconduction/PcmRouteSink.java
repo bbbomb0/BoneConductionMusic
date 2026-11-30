@@ -14,10 +14,11 @@ import java.util.concurrent.TimeUnit;
 
 public final class PcmRouteSink implements CaptureOutput {
     private static final int RATE = 48000;
-    private static final int MAX_ABS_SAMPLE = 8192;
 
     private final Context context;
     private final int gainPercent;
+    private final Prefs livePrefs;
+    private final PcmTone tone = new PcmTone();
     private final Object logLock = new Object();
     private final StringBuilder log = new StringBuilder();
     private final CountDownLatch routeConfigured = new CountDownLatch(1);
@@ -29,8 +30,13 @@ public final class PcmRouteSink implements CaptureOutput {
     private volatile String error;
 
     public PcmRouteSink(Context context, int gainPercent) {
+        this(context, gainPercent, null);
+    }
+
+    PcmRouteSink(Context context, int gainPercent, Prefs livePrefs) {
         this.context = context.getApplicationContext();
         this.gainPercent = gainPercent;
+        this.livePrefs = livePrefs;
     }
 
     @Override
@@ -156,10 +162,9 @@ public final class PcmRouteSink implements CaptureOutput {
         if (!running || input == null) return;
         int framesInChunk = shortCount / 2;
         byte[] mono = new byte[framesInChunk * 2];
+        boolean clarity = livePrefs != null && livePrefs.voiceClarity();
         for (int frame = 0; frame < framesInChunk; frame++) {
-            int mixed = ((int) stereo[frame * 2] + stereo[frame * 2 + 1]) / 2;
-            int scaled = mixed * gainPercent / 100;
-            scaled = Math.max(-MAX_ABS_SAMPLE, Math.min(MAX_ABS_SAMPLE, scaled));
+            int scaled = tone.sample(stereo[frame * 2], stereo[frame * 2 + 1], gainPercent, clarity);
             mono[frame * 2] = (byte) (scaled & 0xff);
             mono[frame * 2 + 1] = (byte) ((scaled >>> 8) & 0xff);
         }
