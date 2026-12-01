@@ -1,0 +1,26 @@
+{
+  "commit": "feb91460723a02cb68bc7040ff68948a235682bb",
+  "apk_sha256": "8896ae6844a2bae08d1a400ab900d2df2bbfa6b403a6e8adbe113f53c611ed6e",
+  "asset_matches": {
+    "pcm_streamer": {
+      "sha256": "3f3e2debf2e1f951fabfc6ebae4e9ad8a268cf2abc0bae4a4f84e73aea306b1c",
+      "bytes": 9872
+    },
+    "pcm_handoff": {
+      "sha256": "e61dc9a0730b38cc9807f9b0ca4a24022fca4e9258959ac39241e769db536e69",
+      "bytes": 13880
+    },
+    "pcm_route.sh": {
+      "sha256": "3d7e6395eacb1828f9e88d22ec4f89c6ae39c36354f9bcb24d3c4b34cb4b32e9",
+      "bytes": 9908
+    },
+    "arm64-v8a/libhapticogg.so": {
+      "sha256": "7fc71e85280f2b8ec699f6c62f815fb83bb85634814dfc1f0e0e9ce234b59a01",
+      "bytes": 979840
+    },
+    "armeabi-v7a/libhapticogg.so": {
+      "sha256": "ddaa6c01da3ac6fef9999e539aea5d8764a4149693ff416148349327863ff7da",
+      "bytes": 811012
+    }
+  }
+}
