@@ -8,4 +8,6 @@ interface CaptureOutput {
     String modeName();
     String statusLine();
     void stop();
+    default boolean isReleased() { return true; }
+    default boolean updateGain(int gain) { return false; }
 }

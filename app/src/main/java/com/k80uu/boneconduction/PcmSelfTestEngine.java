@@ -55,6 +55,7 @@ public final class PcmSelfTestEngine {
                     if (phase >= Math.PI * 2.0) phase -= Math.PI * 2.0;
                 }
                 active.onChunk(stereo, count * 2, TONE_AMPLITUDE);
+                Thread.sleep(20); // Bounded asynchronous pipe is paced in real time.
             }
             if (running) result = "低电平 PCM 自检完成 · 请确认机身反馈\n" + active.statusLine();
             else result = "PCM 自检已停止";
@@ -62,6 +63,7 @@ public final class PcmSelfTestEngine {
             result = "PCM 自检失败：" + failure.getClass().getSimpleName() + " · " + failure.getMessage();
         } finally {
             active.stop();
+            result += active.isReleased() ? "\n" + active.releaseStatus() : "\n路由释放未确认\n" + active.statusLine();
             sink = null;
             running = false;
         }

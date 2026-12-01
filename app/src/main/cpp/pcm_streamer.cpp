@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <signal.h>
+#include <sys/prctl.h>
 
 enum pcm_format { PCM_FORMAT_S16_LE = 0 };
 struct pcm;
@@ -46,6 +48,12 @@ static int read_period(int fd, void *buffer, size_t bytes, size_t *read_bytes) {
 }
 
 int main(int argc, char **argv) {
+    // Close the fork/register window: no orphan can outlive the route wrapper.
+    pid_t parent = getppid();
+    if (parent == 1 || prctl(PR_SET_PDEATHSIG, SIGTERM) != 0 || getppid() != parent) {
+        fputs("PCM_ERROR=parent_identity_lost\n", stdout);
+        return 7;
+    }
     unsigned int card = 0, device = 8, channels = 1, rate = 48000;
     unsigned int period = 512, periods = 4;
     if (argc > 1) card = strtoul(argv[1], nullptr, 10);

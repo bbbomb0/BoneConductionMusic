@@ -18,7 +18,7 @@ public final class CaptureEngine {
     private final int source;
     private final MediaProjection projection;
     private final CaptureOutput output;
-    private AudioRecord record;
+    private volatile AudioRecord record;
     private Thread thread;
     private volatile boolean running;
     private volatile int peak;
@@ -48,7 +48,7 @@ public final class CaptureEngine {
                 return false;
             }
             if (!output.start()) {
-                error = output.modeName();
+                error = output.statusLine();
                 stop();
                 return false;
             }
@@ -104,9 +104,10 @@ public final class CaptureEngine {
     private void captureLoop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
         short[] buffer = new short[3840];
+        AudioRecord activeRecord = record;
         try {
-            while (running) {
-                int read = record.read(buffer, 0, buffer.length, AudioRecord.READ_BLOCKING);
+            while (running && output.isRunning()) {
+                int read = activeRecord.read(buffer, 0, buffer.length, AudioRecord.READ_BLOCKING);
                 if (read < 0) {
                     error = "AudioRecord.read=" + read;
                     break;
@@ -121,9 +122,10 @@ public final class CaptureEngine {
         } finally {
             running = false;
             try {
-                record.stop();
+                activeRecord.stop();
             } catch (Throwable ignored) {
             }
+            output.stop();
         }
     }
 
@@ -155,6 +157,14 @@ public final class CaptureEngine {
         return error == null ? line : line + "\n错误：" + error;
     }
 
+    public boolean updateGain(int gain) { return output.updateGain(gain); }
+
+    public boolean isReleased() { return output.isReleased() && (thread == null || !thread.isAlive()); }
+
+    public String releaseStatus() {
+        return output instanceof PcmRouteSink ? ((PcmRouteSink) output).releaseStatus() : "路由已释放";
+    }
+
     public void stop() {
         running = false;
         if (record != null) {
@@ -163,13 +173,15 @@ public final class CaptureEngine {
             } catch (Throwable ignored) {
             }
         }
-        if (thread != null) {
+        output.stop(); // Unblock native writer before joining capture.
+        if (thread != null && thread != Thread.currentThread()) {
             thread.interrupt();
             try {
                 thread.join(1200);
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
+            if (thread.isAlive()) { error = "捕获线程尚未退出"; return; }
             thread = null;
         }
         if (record != null) {
@@ -179,6 +191,5 @@ public final class CaptureEngine {
             }
             record = null;
         }
-        output.stop();
     }
 }
