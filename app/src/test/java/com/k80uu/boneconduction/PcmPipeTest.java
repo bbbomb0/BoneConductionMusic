@@ -3,6 +3,7 @@ package com.k80uu.boneconduction;
 import org.junit.Test;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.BufferedOutputStream;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
@@ -41,5 +42,19 @@ public class PcmPipeTest {
         assertTrue(pipe.error().contains("injected"));
         pipe.cancel();
         assertTrue(pipe.finish(1000));
+    }
+    @Test public void eachAudioBlockReachesBufferedProcessPipeBeforeBufferFills() throws Exception {
+        CountDownLatch written=new CountDownLatch(1);
+        PcmPipe pipe=new PcmPipe(new BufferedOutputStream(new OutputStream(){
+            public void write(int b){written.countDown();}
+        },8192));
+        pipe.offer(new byte[1920]);
+        assertTrue("native reader must receive the first audio block",written.await(1,TimeUnit.SECONDS));
+        assertNull(pipe.error());pipe.cancel();assertTrue(pipe.finish(1000));
+    }
+    @Test public void completedFastWritesDoNotCreateFalseTimeouts() throws Exception {
+        PcmPipe pipe=new PcmPipe(new OutputStream(){public void write(int b){} public void write(byte[] b){}});
+        for(int i=0;i<250000;i++){pipe.offer(new byte[2]);assertNull(pipe.error());}
+        pipe.cancel();assertTrue(pipe.finish(1000));
     }
 }

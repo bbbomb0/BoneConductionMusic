@@ -10,11 +10,11 @@ android {
     buildToolsVersion '37.0.0'
 
     defaultConfig {
-        applicationId 'com.k80uu.boneconduction'
+        applicationId 'io.github.bbbomb0.soundengine'
         minSdk 29
         targetSdk 35
-        versionCode 12
-        versionName '1.2.6'
+        versionCode 15
+        versionName '1.3.0'
     }
 
     compileOptions {

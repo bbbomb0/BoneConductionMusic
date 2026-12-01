@@ -1,16 +1,20 @@
-# 第三方声明
+# 第三方来源与许可证
 
-本项目包含或依赖下列第三方组件。各组件仍按各自许可证发布；仓库根目录 GNU GPL v3.0 只授权本项目原创源代码，不替代第三方许可。
+项目原创代码按 GPL-3.0 发布；这不会替代第三方各自许可。现有作者、原设计署名、图标与自愿赞赏资产保持
 
-| 组件 | 用途 | 来源 / 许可 |
-| --- | --- | --- |
-| Miuix 0.9.4 | Compose UI、Preference 与连续深度 Nav 组件 | [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)，Apache-2.0 |
-| AndroidX Activity Compose | Activity / Compose 集成与 Activity Result API | [AndroidX](https://developer.android.com/jetpack/androidx)，Apache-2.0 |
-| Kotlin serialization | 关于页路由键的保存与恢复 | [JetBrains/kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization)，Apache-2.0 |
-| Lucide Heart | 关于页赞赏入口图标 | 来自 A2HHook 保留的 Lucide vector；ISC / Feather 声明全文见 [licenses/Lucide.txt](licenses/Lucide.txt) |
-| A2HHook / Lite 关于页资产 | GitHub、QQ、酷安、赞赏方式图标及三个本地二维码 | 按项目机主明确要求从其 A2HHook / Lite 资料复用，保持原始字节；品牌归各自权利人所有，二维码不属于本项目 GPL-3.0 授权的程序代码 |
-| `com.gaolou.boneconduction.OggEncoder` 与 `app/src/main/jniLibs/*/libhapticogg.so` | ANDROID_HAPTIC OGG 音频编码 JNI 接口及预编译实现 | 为兼容原设计提供的独立第三方组件；本项目按原设计作者授权保留。GPL-3.0 不对这些文件进行再许可 |
+| 组件 | 本版本来源与范围 | 许可 |
+|---|---|---|
+| Miuix | 固定 0.9.4；UI、Preference、Nav 与语义主题 | Apache-2.0 |
+| AndroidX Activity Compose | Activity / Compose 集成 | Apache-2.0 |
+| Kotlin serialization | 关于页路由状态保存 | Apache-2.0 |
+| audio-coupled-haptics | Hong-agent / 04ebab9307f8ae577066bdb0b0746a1c24b6ce48；沿用 OGG JNI 编码实现并适配 JNI 类名 | MIT，全文见 licenses/audio-coupled-haptics-MIT.txt |
+| libvorbis / libogg | 实际构建使用的 vendored source 随 app/src/main/cpp/hapticogg/third_party 提供；不声称整个源码树逐文件等同官方 tag | BSD，全文见 licenses/libvorbis-COPYING.txt 与 licenses/libogg-COPYING.txt |
+| Lucide Heart | 经 A2HHook 保留的矢量图标 | ISC / Feather，见 licenses/Lucide.txt |
+| A2HHook / Lite 资产 | 按项目所有者要求复用关于页图标与支持方式素材；品牌归权利人，二维码不属于 GPL 程序代码许可 | 按授权保留原始字节，清单见 assets/about-assets.json |
+| 人声清晰贡献 | 本地主机（酷安 8369382） / localhosts-A（GitHub） / PR #2；合并历史保留，当前功能整合进统一 DSP | 按本项目 GPL-3.0 范围发布 |
 
-分发包含上述依赖的 APK 或重新打包内容时，请一并遵守相应第三方许可证及其随包版权声明。
+当前两 ABI 的 libhapticogg.so 已从随附源码构建；历史 1.2.6 原包包含的旧库与本次重建库不能混为同一份二进制。JNI 保留 com.gaolou.boneconduction.OggEncoder 名称用于兼容既有调用，不代表本项目拥有第三方品牌
 
-`pcm_streamer.cpp` 为本项目 PCM writer 实现；随包 arm64 可执行文件动态依赖目标 ROM 提供的 tinyalsa。ROM 的 `libtinyalsa.so` 不包含在仓库或 APK 中。资产来源及 SHA-256 列在 [About 资产清单](assets/about-assets.json)。
+PCM writer、路由脚本、停止助手与 ELF 协议探针源码随 app/src/main 提供。ROM 的 libtinyalsa.so 仅用于链接且不随仓库/APK 分发，未知 ROM 仍需独立验证
+
+分发 APK、源码或重打包内容时，应同时遵守上述组件的许可证、NOTICE 与随附版权声明

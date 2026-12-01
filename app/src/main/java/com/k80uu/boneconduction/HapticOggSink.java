@@ -36,6 +36,8 @@ public final class HapticOggSink implements CaptureOutput {
     private final Context context;
     private final Prefs prefs;
     private final int segmentGainPercent;
+    private final PcmProcessor monoProcessor = new PcmProcessor(RATE);
+    private final DspParameters monoParameters;
     private final boolean replayAudio;
     private final boolean earpiece;
     private final short[] accumulator = new short[SEGMENT_FRAMES * INPUT_CH];
@@ -69,6 +71,7 @@ public final class HapticOggSink implements CaptureOutput {
         this.context = context.getApplicationContext();
         this.prefs = prefs;
         this.segmentGainPercent = prefs.gainPercent();
+        this.monoParameters=DspParameters.original(segmentGainPercent);
         this.replayAudio = source == Prefs.SOURCE_SYSTEM && prefs.replayAudio();
         this.earpiece = prefs.earpiece();
     }
@@ -79,6 +82,9 @@ public final class HapticOggSink implements CaptureOutput {
 
     public boolean start() {
         if (running) return true;
+        if(!HighGainConsent.isGainAllowed(segmentGainPercent)){
+            error="66% 及以上兼容输出增益需先完成安全确认";return false;
+        }
         boolean hapticPlaybackSupported = Build.VERSION.SDK_INT >= 29 && AudioManager.isHapticPlaybackSupported();
         boolean oggAvailable = OggEncoder.isAvailable();
         if (!hapticPlaybackSupported || !oggAvailable) {
@@ -147,13 +153,18 @@ public final class HapticOggSink implements CaptureOutput {
                 continue;
             }
             if (input == null) continue;
+            if(!HighGainConsent.isGainAllowed(segmentGainPercent)){
+                error="兼容输出增益确认已撤销";running=false;break;
+            }
+            // Same averaged mono/output gain/final digital limit as PCM. OGG is packaging only.
+            byte[] mono=monoProcessor.process(input,input.length,monoParameters);
             for (int frame = 0; frame < SEGMENT_FRAMES; frame++) {
                 short left = input[frame * INPUT_CH];
                 short right = input[frame * INPUT_CH + 1];
                 int base = frame * OUTPUT_CH;
                 output[base] = replayAudio ? scaleAndClip(left, segmentGainPercent) : 0;
                 output[base + 1] = replayAudio ? scaleAndClip(right, segmentGainPercent) : 0;
-                output[base + 2] = clip(((int) left + right) * segmentGainPercent / 100);
+                output[base + 2] = (short)((mono[frame*2]&255)|(mono[frame*2+1]<<8));
             }
             File file = new File(segmentDirectory, "segment-" + sequence++ + ".ogg");
             int result = OggEncoder.encode(output, SEGMENT_FRAMES, OUTPUT_CH, RATE, 0.3f, file.getAbsolutePath());

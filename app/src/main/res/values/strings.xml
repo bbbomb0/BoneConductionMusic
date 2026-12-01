@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">声动引擎</string>
     <string name="channel_name">声动引擎</string>
-    <string name="channel_description">媒体音频或麦克风转换为 0916C 触觉输出时显示的运行状态。</string>
+    <string name="channel_description">媒体音频或麦克风转换为 0916C 触觉输出时显示的运行状态；</string>
     <string name="notification_title_running">声动引擎 · 运行中</string>
     <string name="notification_title_ready">声动引擎 · 准备中</string>
     <string name="tile_label_running">声动引擎 · 运行中</string>

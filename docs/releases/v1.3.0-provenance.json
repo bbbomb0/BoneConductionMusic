@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "project": "SoundEngine",
+  "repository": "bbbomb0/SoundEngine",
+  "version_name": "1.3.0",
+  "version_code": 15,
+  "date": "2026-12-01",
+  "pr2_head": "580da9e29021b75d8c8938653f69cc2c32164ded",
+  "baseline_build14_sha256": "5b80f8328cb9c44960be4bd9ea4080a3a2404f55dffc90d89df34bd3ffd5e443",
+  "release_apk": {
+    "filename": "SoundEngine-1.3.0-build15-debug.apk",
+    "sha256": "1c4ab565b3c15d95eda1d9b58038ae61c6504b8975795094665a3ba47f42f4aa",
+    "bytes": 32715502,
+    "certificate_sha256": "f36e62b0baea9fdb950414b9bd5d91794ccda176b450da7cd4d9faa7e963a198"
+  },
+  "tests": {
+    "main_jvm": 86,
+    "standalone_reference_jvm": 3,
+    "original_pr2_jvm": 4,
+    "lint_errors": 0
+  },
+  "frozen_app_main_files": 198,
+  "byte_identical_assets_and_native_entries": 18,
+  "native_rebuild": [
+    {
+      "source_asset": "app/src/main/assets/pcm_handoff",
+      "rebuilt_sha256": "ba00f8d5070e146d9b859f5d087db222b2e5b45964a919e55622534382adb754",
+      "shipped_sha256": "ba00f8d5070e146d9b859f5d087db222b2e5b45964a919e55622534382adb754",
+      "byte_identical": true
+    },
+    {
+      "source_asset": "app/src/main/assets/pcm_streamer",
+      "rebuilt_sha256": "c5649c0ccb37d7eff9204f046eec944b248f30f525068128b84808e02f1106c0",
+      "shipped_sha256": "c5649c0ccb37d7eff9204f046eec944b248f30f525068128b84808e02f1106c0",
+      "byte_identical": true
+    },
+    {
+      "source_asset": "app/src/main/jniLibs/arm64-v8a/libhapticogg.so",
+      "rebuilt_sha256": "14d01dd1d5c8510144179de45a64da977548056318ad97bd78814870f20aace3",
+      "shipped_sha256": "ce88947a8c20d3ea1e4f3d2fb5a11dcd9636eab28a4871c256a814e77560f764",
+      "byte_identical": false
+    },
+    {
+      "source_asset": "app/src/main/jniLibs/armeabi-v7a/libhapticogg.so",
+      "rebuilt_sha256": "011edd947dd129c991464a41d154304bd8b3663d0731cc8bed1ae93467cfa050",
+      "shipped_sha256": "19502224fc79a00a0d467f52188b9953a742e228e7edaff7311073868c214fe2",
+      "byte_identical": false
+    }
+  ],
+  "release_edit_scope": [
+    "app/build.gradle version metadata",
+    "AboutSheet.kt version history, code contributor attribution and project URL",
+    "settings.gradle rootProject name",
+    "androidTest screenshot helper",
+    "documentation and non-destructive native build tooling",
+    "applicationId migration; implementation namespace and JNI bridge unchanged"
+  ],
+  "application_id": "io.github.bbbomb0.soundengine",
+  "device_release_check": {
+    "new_package_installed_hash_matches": true,
+    "settings_migrated_byte_identically": true,
+    "short_real_pcm_start_and_normal_stop": true,
+    "subjective_hearing_not_retested": true
+  }
+}

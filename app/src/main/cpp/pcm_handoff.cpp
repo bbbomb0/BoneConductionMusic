@@ -1,10 +1,11 @@
-// Current-ROM haptic stream STOP notification. No PCM or HAL memory writes.
+// Structurally verified haptic stream STOP. No PCM or HAL memory writes.
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/stat.h>
 #include <sys/file.h>
 #include <sys/wait.h>
 #include <sys/system_properties.h>
+#include <sys/mman.h>
 #include <poll.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -13,6 +14,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <errno.h>
+#include "haptic_stop_protocol.h"
 
 static bool trusted(int fd, bool directory) {
     struct stat st = {};
@@ -45,13 +47,25 @@ static bool capture(const char* exe, const char* a, const char* b, const char* c
     while (waitpid(pid, &status, 0) < 0) if (errno != EINTR) return false;
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
+static bool probe_file(const char* path, haptic_stop_evidence* evidence) {
+    int fd=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
+    if(fd<0)return false;
+    struct stat st={};
+    bool valid=!fstat(fd,&st) && S_ISREG(st.st_mode) && st.st_size>=64 && st.st_size<=32*1024*1024;
+    if(!valid){close(fd);return false;}
+    void* data=mmap(nullptr,(size_t)st.st_size,PROT_READ,MAP_PRIVATE,fd,0);
+    close(fd);if(data==MAP_FAILED)return false;
+    bool result=haptic_stop_protocol_probe((const uint8_t*)data,(size_t)st.st_size,evidence)!=0;
+    munmap(data,(size_t)st.st_size);return result;
+}
 static bool profile() {
-    char device[PROP_VALUE_MAX] = {}, rom[PROP_VALUE_MAX] = {}, hash[256] = {};
+    char device[PROP_VALUE_MAX] = {}, platform[PROP_VALUE_MAX] = {}, capability[PROP_VALUE_MAX] = {};
     __system_property_get("ro.product.device", device);
-    __system_property_get("ro.build.version.incremental", rom);
-    return !strcmp(device, "dali") && !strcmp(rom, "OS4.0.3.0.XONCNXM")
-        && capture("/system/bin/sha256sum", "/vendor/lib64/hw/audio.primary.mediatek.so", nullptr, nullptr, hash, sizeof(hash))
-        && !strncmp(hash, "e65ebef97c34c0dd7e1b586f683e742238d56bcfaa85715a8c6b1c630b603af8  ", 66);
+    __system_property_get("ro.board.platform", platform);
+    __system_property_get("persist.vendor.audio.a2h", capability);
+    haptic_stop_evidence evidence={};
+    return !strcmp(device,"dali") && !strcmp(platform,"mt6991") && !strcmp(capability,"2")
+        && probe_file("/vendor/lib64/hw/audio.primary.mediatek.so",&evidence);
 }
 static bool controls_off() {
     const char* names[] = {"Haptics Source", "I2SOUT4_CH3 DL8_CH1", "I2SOUT4_CH4 DL8_CH2"};
@@ -84,6 +98,13 @@ static int failure(const char* reason, int code) {
     printf("HAL_STOP=failed reason=%s errno=%d\n", reason, errno); return code;
 }
 int main(int argc, char** argv) {
+    // Diagnostic mode is read-only and performs no socket or ALSA operations.
+    if(argc==3 && !strcmp(argv[1],"--probe-hal")) {
+        haptic_stop_evidence evidence={};bool ok=probe_file(argv[2],&evidence);
+        printf("HAL_PROTOCOL=%s packet_bytes=%u opcode=%u status_byte=%u ack_bytes=%u\n",
+            ok?"elf-semantic-stop-v1":"unrecognized",evidence.packet_bytes,evidence.opcode,evidence.status_byte,evidence.ack_bytes);
+        return ok?0:10;
+    }
     if (getuid() != 0 || argc != 2 || !*argv[1] || strlen(argv[1]) > 80) return failure("arguments_or_uid", 2);
     for (const char* p = argv[1]; *p; ++p) if (!isalnum(*p) && *p != '-' && *p != '_') return failure("token", 2);
     int root = open("/data/adb/soundengine", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
@@ -111,6 +132,7 @@ int main(int argc, char** argv) {
     strcpy(a.sun_path, "/dev/socket/vibrator_audio_socket_0");
     if (fd < 0 || connect(fd, (sockaddr*)&a, sizeof(a)) < 0) return failure("connect", 7);
     uint8_t message[72] = {}; message[0] = 42; message[4] = 1;
+    // The verified handler reads bool status at byte 8; zero means STOP.
     if (send(fd, message, sizeof(message), MSG_NOSIGNAL) != sizeof(message)) return failure("send", 8);
     pollfd poller = {fd, POLLIN, 0}; uint8_t ack[4] = {};
     if (poll(&poller, 1, 700) <= 0 || recv(fd, ack, sizeof(ack), 0) != 2 || ack[0] != 1 || ack[1] != 0) return failure("ack", 9);

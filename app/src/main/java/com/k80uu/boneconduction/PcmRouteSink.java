@@ -18,8 +18,14 @@ public final class PcmRouteSink implements CaptureOutput {
 
     private final Context context;
     private volatile int gainPercent;
+    private final boolean liveParameters;
+    private volatile DspParameters fixedParameters;
+    private final PcmProcessor processor = new PcmProcessor(RATE);
+    private final RealtimeSpectrum spectrum = new RealtimeSpectrum();
+    private long nextDiagnostic;
     private final Object stopLock = new Object();
     private final String token = java.util.UUID.randomUUID().toString();
+    private final RouteEvidence routeEvidence = new RouteEvidence(token);
     private final CountDownLatch readersDone = new CountDownLatch(2);
     private volatile File routeScript;
     private volatile PcmPipe pipe;
@@ -34,10 +40,22 @@ public final class PcmRouteSink implements CaptureOutput {
     private volatile int peak;
     private volatile long frames;
     private volatile String error;
+    private File bufferControl;
+    private long bufferRevision;
+    private volatile String bufferError;
 
     public PcmRouteSink(Context context, int gainPercent) {
+        this(context,DspParameters.original(gainPercent),false);
+    }
+
+    public PcmRouteSink(Context context,DspParameters parameters) {
+        this(context,parameters,true);
+    }
+
+    private PcmRouteSink(Context context,DspParameters parameters,boolean live) {
         this.context = context.getApplicationContext();
-        this.gainPercent = gainPercent;
+        this.gainPercent = parameters.gainPercent;
+        fixedParameters=parameters;liveParameters=live;
     }
 
     @Override
@@ -53,6 +71,7 @@ public final class PcmRouteSink implements CaptureOutput {
             return false;
         }
         try {
+            routeEvidence.starting();
             File streamer = copyAsset("pcm_streamer", "pcm_streamer");
             File route = copyAsset("pcm_route.sh", "pcm_route_v126.sh");
             streamer.setExecutable(true, true);
@@ -65,8 +84,12 @@ public final class PcmRouteSink implements CaptureOutput {
             String stat = new String(java.nio.file.Files.readAllBytes(
                     java.nio.file.Paths.get("/proc/self/stat")), StandardCharsets.UTF_8);
             String start = stat.substring(stat.lastIndexOf(')') + 2).split(" ")[19];
+            PcmBufferConfig buffer=new Prefs(context).pcmBufferConfig();
+            bufferControl=new File(context.getFilesDir(),"pcm_buffer_"+token);
+            writeBufferRequest(buffer,0);
             String command = "sh " + quote(route.getAbsolutePath()) + " " + quote(streamer.getAbsolutePath())
-                    + " " + token + " " + android.os.Process.myPid() + " " + start;
+                    + " " + token + " " + android.os.Process.myPid() + " " + start
+                    + " " + buffer.periodFrames + " " + buffer.periodCount + " " + quote(bufferControl.getAbsolutePath()) + " framed-v1";
             synchronized (stopLock) {
                 if (stopRequested) return false;
                 process = new ProcessBuilder("/system/bin/su", "-c", command).start();
@@ -102,8 +125,10 @@ public final class PcmRouteSink implements CaptureOutput {
             }
             synchronized (stopLock) {
                 if (stopRequested) return false;
-                pipe = new PcmPipe(input);
+                pipe = new PcmPipe(input,true);
                 running = true;
+                routeEvidence.ready();
+                spectrum.start();
             }
             return true;
         } catch (Throwable failure) {
@@ -142,6 +167,26 @@ public final class PcmRouteSink implements CaptureOutput {
         return "'" + path.replace("'", "'\\''") + "'";
     }
 
+    private void writeBufferRequest(PcmBufferConfig config,long revision) throws IOException {
+        File temporary=new File(bufferControl.getPath()+".new");
+        try(java.io.FileOutputStream out=new java.io.FileOutputStream(temporary,false)){
+            out.write((revision+" "+config.periodFrames+" "+config.periodCount+"\n").getBytes(StandardCharsets.US_ASCII));
+        }
+        java.nio.file.Files.move(temporary.toPath(),bufferControl.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING,java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+    }
+    @Override public boolean updateNativeBuffer(PcmBufferConfig config){
+        synchronized(stopLock){
+            if(!running||stopRequested||bufferControl==null)return false;
+            try{long revision=bufferRevision+1;writeBufferRequest(config,revision);bufferRevision=revision;
+                routeEvidence.requestBuffer(config,revision);bufferError=null;return true;
+            }catch(IOException failure){bufferError="缓冲请求未送达，保持当前输出";return false;}
+        }
+    }
+
+    @Override public double syncOffsetMs(){
+        return (liveParameters?ParameterStore.snapshot():fixedParameters).delayMs;
+    }
+
     private String diagnosticLog() {
         synchronized (logLock) {
             return log.length() == 0 ? "" : "\n" + log.toString().trim();
@@ -157,9 +202,13 @@ public final class PcmRouteSink implements CaptureOutput {
                         if (log.length() > 2048) log.delete(0, log.length() - 1024);
                         log.append(line).append('\n');
                     }
-                    if (line.startsWith("PCM_READY")) routeConfigured.countDown();
+                    routeEvidence.accept(line);
+                    // Native reports at most once per written second. No audio samples
+                    // or ownership token in logcat; retain counters for same-run deltas.
+                    if(line.startsWith("PCM_PROGRESS "))android.util.Log.i("SoundEnginePcm",line);
+                    if (line.startsWith("PCM_READY ")) routeConfigured.countDown();
                     if (line.startsWith("ROUTE_OWNER ") && line.contains("token=" + token + " ")) { releaseConfirmed = false; }
-                    if (line.startsWith("ROUTE_RESTORED ") && line.contains("token=" + token)) releaseConfirmed = true;
+                    releaseConfirmed = routeEvidence.released();
                     if (line.startsWith("ROUTE_ERROR=")) {
                         error = line;
                         routeConfigured.countDown();
@@ -186,18 +235,20 @@ public final class PcmRouteSink implements CaptureOutput {
         peak = peakValue;
         PcmPipe current = pipe;
         if (!running || current == null) return;
-        int gain = gainPercent;
-        int framesInChunk = shortCount / 2;
-        byte[] mono = new byte[framesInChunk * 2];
-        for (int frame = 0; frame < framesInChunk; frame++) {
-            int mixed = ((int) stereo[frame * 2] + stereo[frame * 2 + 1]) / 2;
-            int scaled = mixed * gain / 100;
-            scaled = Math.max(-MAX_ABS_SAMPLE, Math.min(MAX_ABS_SAMPLE, scaled));
-            mono[frame * 2] = (byte) (scaled & 0xff);
-            mono[frame * 2 + 1] = (byte) ((scaled >>> 8) & 0xff);
+        DspParameters parameters=liveParameters?ParameterStore.snapshot():fixedParameters;
+        if(!HighGainConsent.isGainAllowed(parameters.gainPercent)) {
+            error="运行参数未通过输出增益确认";running=false;return;
         }
+        gainPercent=parameters.gainPercent;
+        int framesInChunk = shortCount / 2;
+        byte[] mono=processor.process(stereo,shortCount,parameters);
         current.offer(mono);
+        spectrum.offer(mono); // optional visual copy only after audio submission
         frames += framesInChunk;
+        if(System.nanoTime()>=nextDiagnostic){
+            EngineDiagnostics.sample(frames,processor,current,routeEvidence);
+            nextDiagnostic=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(100);
+        }
         if (current.error() != null) { error = current.error(); running = false; }
 
     }
@@ -215,12 +266,14 @@ public final class PcmRouteSink implements CaptureOutput {
     public boolean updateGain(int gain) {
         if (!HighGainConsent.isGainAllowed(gain)) return false;
         gainPercent = gain;
+        if(liveParameters)return ParameterStore.publish(ParameterStore.snapshot().buildUpon().gain(gain).build());
+        fixedParameters=fixedParameters.buildUpon().gain(gain).build();
         return true;
     }
 
     @Override
     public String modeName() {
-        return "K80U 0916C PCM 直通（48 kHz mono，gain=" + gainPercent + "%，限幅 ±8192）";
+        return "K80U PCM mono · "+(liveParameters?ParameterStore.snapshot().mode:"自检原曲")+" · gain="+gainPercent+"% · 数字限幅 ±8192";
     }
 
     @Override
@@ -229,17 +282,25 @@ public final class PcmRouteSink implements CaptureOutput {
         synchronized (logLock) { detail = log.toString().trim(); }
         PcmPipe current = pipe;
         long submitted = current == null ? frames : current.bytesWritten() / 2;
-        return modeName() + " · 已送 " + submitted / RATE + "s · 输入峰值 " + peak
+        return modeName() + " · 管道写入 " + submitted / RATE + "s · 输入峰值 " + peak
+                + "\n" + routeEvidence.bufferStatus()+(bufferError==null?"":"；"+bufferError)
+                + " · ALSA 成功调用帧="+(routeEvidence.nativeFrames()<0?"UNKNOWN":routeEvidence.nativeFrames())
                 + (current == null || current.droppedChunks() == 0 ? "" : " · 丢弃过期块 " + current.droppedChunks())
                 + (error == null ? "" : "\n错误：" + error)
-                + (detail.isEmpty() ? "" : "\n" + detail);
+                + (error == null || detail.isEmpty() ? "" : "\n" + detail);
     }
 
     @Override
     public void stop() {
+        // Cancellation may arrive on an already-interrupted capture/processing worker.
+        // Releasing our native transaction must still await its receipt; restore the flag afterwards.
+        spectrum.close(); // visual worker never delays native stop
+        boolean interruptedOnEntry=Thread.interrupted();
+        try {
         synchronized (stopLock) {
             if (stopRequested) return;
             stopRequested = true;
+            routeEvidence.stopping();
             running = false;
             PcmPipe oldPipe = pipe;
             if (oldPipe != null) oldPipe.cancel();
@@ -255,8 +316,8 @@ public final class PcmRouteSink implements CaptureOutput {
                     } else {
                         String reply = readText(control.getInputStream());
                         synchronized (logLock) { log.append(reply); }
-                        if (control.exitValue() == 0 && (reply.contains(token + " ROUTE_RESTORED ")
-                                || reply.contains("ROUTE_CANCELLED token=" + token + " "))) releaseConfirmed = true;
+                        routeEvidence.acceptControl(reply,control.exitValue());
+                        releaseConfirmed=routeEvidence.released();
                     }
                     old.waitFor(1, TimeUnit.SECONDS);
                     readersDone.await(300, TimeUnit.MILLISECONDS);
@@ -268,7 +329,7 @@ public final class PcmRouteSink implements CaptureOutput {
                     Thread.currentThread().interrupt();
                     error = "PCM 停止等待被中断，释放未确认";
                 }
-            } else releaseConfirmed = true;
+            } else {routeEvidence.noProcess();releaseConfirmed=true;}
             if (oldPipe != null) {
                 Thread closer = new Thread(() -> {
                     if (!oldPipe.finish(500)) { releaseConfirmed = false; error = "PCM 写入线程尚未退出，释放未确认"; }
@@ -281,11 +342,17 @@ public final class PcmRouteSink implements CaptureOutput {
             } else if (input != null) {
                 try { input.close(); } catch (IOException ignored) { }
             }
-            if (old != null && old.isAlive()) old.destroy();
+            if (old != null && old.isAlive()) {
+                old.destroy();releaseConfirmed=false;error="本次路由包装进程尚未退出，释放未确认";
+            }
+            routeEvidence.finish(releaseConfirmed);
+            releaseConfirmed=routeEvidence.released();
             process = null;
             input = null;
             pipe = null;
+            if(bufferControl!=null){bufferControl.delete();new File(bufferControl.getPath()+".new").delete();}
         }
+        } finally { if(interruptedOnEntry)Thread.currentThread().interrupt(); }
     }
 
     @Override
@@ -294,7 +361,7 @@ public final class PcmRouteSink implements CaptureOutput {
     public String releaseStatus() {
         String detail = diagnosticLog();
         if (!releaseConfirmed) return "PCM 释放未确认";
-        if (detail.contains("hal_stop=confirmed")) return detail.contains("next_source=A2H")
+        if (routeEvidence.halStopped()) return routeEvidence.a2hSelected()
                 ? "PCM 已释放 · HAL 停止通知已确认 · A2H 已选中（出振未测）"
                 : "PCM 已释放 · HAL 停止通知已确认 · 等待系统 A2H 策略";
         if (detail.contains("hal_stop=unsupported")) return "PCM 已释放 · 当前 ROM 尚未验证 HAL 交接";

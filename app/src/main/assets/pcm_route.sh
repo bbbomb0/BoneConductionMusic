@@ -173,6 +173,9 @@ if [ "${1:-}" = --recover ]; then
   exit $?
 fi
 BIN=${1:-}; TOKEN=${2:-}; APP_PID=${3:-}; APP_START=${4:-}
+PERIOD=${5:-128}; PERIODS=${6:-4}; BUFFER_CONTROL=${7:-}; INPUT_MODE=${8:-raw}
+case "$INPUT_MODE" in raw|framed-v1) :;; *) echo ROUTE_ERROR=unsupported_input_mode; exit 20;; esac
+case "$PERIOD:$PERIODS" in 128:[234]|256:[234]|512:[234]) :;; *) echo ROUTE_ERROR=unsupported_buffer; exit 20;; esac
 case "$TOKEN" in ''|*[!a-zA-Z0-9_-]*) echo ROUTE_ERROR=invalid_token; exit 20;; esac
 [ ! -f "$ROOT/cancel-$TOKEN" ] || { echo ROUTE_ERROR=start_cancelled; exit 47; }
 [ -x "$BIN" ] || { echo ROUTE_ERROR=streamer_not_executable; exit 20; }
@@ -220,7 +223,7 @@ set_ctl "$SOURCE" PCM || exit 29
 [ "$(read_enum "$SLOT")" = 2 ] && [ "$(read_bool "$CH1")" = 1 ] && [ "$(read_bool "$CH2")" = 0 ] && [ "$(read_enum "$SOURCE")" = PCM ] || { echo ROUTE_ERROR=configure_readback; exit 30; }
 echo ROUTE_CONFIGURED source=PCM slot=2 dl8_ch1=1 dl8_ch2=0
 # Explicit stdin duplication: asynchronous shells otherwise receive /dev/null.
-"$BIN" 0 8 1 48000 512 <&8 8<&- 9>&- &
+"$BIN" 0 8 1 48000 "$PERIOD" "$PERIODS" "$BUFFER_CONTROL" "$INPUT_MODE" <&8 8<&- 9>&- &
 wp=$!
 echo "$wp" > "$STATE/writer_pid"
 start_of "$wp" > "$STATE/writer_start"

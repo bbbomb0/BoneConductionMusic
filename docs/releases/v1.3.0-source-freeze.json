@@ -1,0 +1,1129 @@
+{
+  "schema": 1,
+  "version": "1.3.0",
+  "project": "SoundEngine",
+  "baseline_build14_apk_sha256": "5b80f8328cb9c44960be4bd9ea4080a3a2404f55dffc90d89df34bd3ffd5e443",
+  "frozen_app_main_files": 198,
+  "files": {
+    "app/src/main/AndroidManifest.xml": {
+      "sha256": "38c3b5e509ac551fa9b773320b9f84840d622ef2117dfb96db60455280313618",
+      "bytes": 2282,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/THIRD_PARTY_NOTICES.md": {
+      "sha256": "8faec390860801cb678e0dbfe200fcaa7226f3b7eb6fe5904f0b2c86d7601444",
+      "bytes": 3585,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/licenses/Apache-2.0.txt": {
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "bytes": 11560,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/licenses/GPL-3.0.txt": {
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809",
+      "bytes": 35823,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/licenses/Lucide.txt": {
+      "sha256": "cb16c1e1308311761a6753fd64668ab90b565354921d0fe8af8754f89b8fb159",
+      "bytes": 6590,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/licenses/Miuix-Apache-2.0.txt": {
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "bytes": 11560,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/licenses/THIRD_PARTY_NOTICES.md": {
+      "sha256": "47c02ebf21e842a3f99db711550de10208a6ffb3925fa9d2a9bea82a6c01f4b5",
+      "bytes": 1865,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/licenses/audio-coupled-haptics-MIT.txt": {
+      "sha256": "7961b1c393c8619e016e0f50297f996b7459bcde9e31049ab7690293d8e0c731",
+      "bytes": 1088,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/licenses/libogg-COPYING.txt": {
+      "sha256": "d2ab5758336489da61c12cc5bb757da5339c4ae9001f9bb0562b4370249af814",
+      "bytes": 1466,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/licenses/libvorbis-COPYING.txt": {
+      "sha256": "ec1815db59fcd302846df949d7424876cb2e2dc5ed1606c5fb0b36787b1cf43a",
+      "bytes": 1470,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/pcm_handoff": {
+      "sha256": "ba00f8d5070e146d9b859f5d087db222b2e5b45964a919e55622534382adb754",
+      "bytes": 19792,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/pcm_route.sh": {
+      "sha256": "4415dc96055ea3ae803414c221fe9201f0c91091e05cfda26e9a75dd3806b315",
+      "bytes": 10253,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/assets/pcm_streamer": {
+      "sha256": "c5649c0ccb37d7eff9204f046eec944b248f30f525068128b84808e02f1106c0",
+      "bytes": 14144,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/haptic_stop_protocol.c": {
+      "sha256": "71a5e21fcd14336e2a698172dbae1bc6403a2459d587c7038d02a1b0365bcc94",
+      "bytes": 8860,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/haptic_stop_protocol.h": {
+      "sha256": "82f4d8841742ff2d0febf7ae70a69908ed8a86b4d2e5569376e93b172e245bee",
+      "bytes": 517,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/CMakeLists.txt": {
+      "sha256": "ad7f60aae02fec3bed83cc5a3d0f19dc0d08040dd921325756efaaa5f829d66d",
+      "bytes": 1325,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/haptic_ogg.cpp": {
+      "sha256": "441456891af6290f48d35993f493499b73a95745fddbb8722e1b9c74fa8f21fc",
+      "bytes": 6386,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/include/Makefile.am": {
+      "sha256": "813159a2676c778cd7e42bb5eb2593794e59d59aadd43e2734aad442ef118dc1",
+      "bytes": 76,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/include/Makefile.in": {
+      "sha256": "4902a0a063678e54f84f14e90870a26a6d6ffe6b622e213449364363145ed4d2",
+      "bytes": 19522,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/include/ogg/Makefile.am": {
+      "sha256": "606be69f7ba61ad2a4e8ab570a20e2124e5a12b9034c86254d56dfc11ab56581",
+      "bytes": 181,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/include/ogg/Makefile.in": {
+      "sha256": "148b80fbfba3b59385c9617c640931bae3aad155b98dacd0ca258bdef2394fa8",
+      "bytes": 18922,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/include/ogg/config_types.h": {
+      "sha256": "13ef289f82e9987505edf47c5484c3a8dc57fbac2849db3f212da08a116924b8",
+      "bytes": 355,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/include/ogg/config_types.h.in": {
+      "sha256": "25729d1be3d20e538bb6a6b31534bf6f68f41d6ffb7223c3529fcbaa72b85e38",
+      "bytes": 626,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/include/ogg/ogg.h": {
+      "sha256": "9158491901a1d0a8dda75b9fee3661b269c6ea337a75d1ee3f4d8e1ec62827e8",
+      "bytes": 8582,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/include/ogg/os_types.h": {
+      "sha256": "310a09431492bf49f8d25cd7c492986c8e11a2b28dc3e75102bcdd8c48fc17b5",
+      "bytes": 4939,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/src/Makefile.am": {
+      "sha256": "3471617735fa3a203c2364ff40346f804df55efd8b0c856af8b0d32e7e76ce36",
+      "bytes": 720,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/src/Makefile.in": {
+      "sha256": "0f885ba5c7ba7e7fd6da352f35b65f9d983a0f987e8b6f25fa7496391d12e513",
+      "bytes": 28012,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/src/bitwise.c": {
+      "sha256": "9b93649b943d5414fc7980bfc8d5a7a602945a5352d6c735839d263094238cc8",
+      "bytes": 31303,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/src/crctable.h": {
+      "sha256": "16ea1d38ab17f2b57684185057dff785931f2bffd184e4967170fbb8138bfe5b",
+      "bytes": 24180,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/ogg/src/framing.c": {
+      "sha256": "2dc4c557d37a517e43ceff24d6dfb1930fc68af56b25ef6681fc8d9057b261f6",
+      "bytes": 68522,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/include/Makefile.am": {
+      "sha256": "8edbbfefd0fbbe94426ff138dac5ab554e4c0f02371ce2e4d731255259ae23d8",
+      "bytes": 79,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/include/config_types.h": {
+      "sha256": "13ef289f82e9987505edf47c5484c3a8dc57fbac2849db3f212da08a116924b8",
+      "bytes": 355,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/include/vorbis/Makefile.am": {
+      "sha256": "7240be0ce532e450c67998e6b62218ed0fed2f1262408e0c311d18313d854687",
+      "bytes": 166,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/include/vorbis/codec.h": {
+      "sha256": "8acf5f2b6434cd249c15253b2285181c057f2e9b8ddc749e5104f8af6d49085f",
+      "bytes": 8629,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/include/vorbis/config_types.h": {
+      "sha256": "13ef289f82e9987505edf47c5484c3a8dc57fbac2849db3f212da08a116924b8",
+      "bytes": 355,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/include/vorbis/vorbisenc.h": {
+      "sha256": "9b2ca300d2a562d5c07df61071f4129cca7f2c59f565bdb5b41bb46528bfaca2",
+      "bytes": 17425,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/include/vorbis/vorbisfile.h": {
+      "sha256": "0bb085928afad6223c9b933f471676b983e6ae0ebd824db2c4b6f508cf8e9a0c",
+      "bytes": 8195,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/CMakeLists.txt": {
+      "sha256": "8e2bbff5f7b8dba80077060875d180b31bd0592c431fde5535ee6135147fe10e",
+      "bytes": 4743,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/Makefile.am": {
+      "sha256": "2660b314b43ee1ea422b26a9d853d3fa4297964e7fabfacdd5ddf0176549dd25",
+      "bytes": 1989,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/analysis.c": {
+      "sha256": "3d3665e9e28aca06ef2b5b8499486807165e916683c03219245553e768e2f688",
+      "bytes": 3207,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/backends.h": {
+      "sha256": "9a96b5825db7cd7eae8f98784ff38a3fc0ffa21c8c71d48ea41b3fd154bd611f",
+      "bytes": 5294,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/barkmel.c": {
+      "sha256": "ef88133b68a0f34937b71e9da200ea455ada4435f60c29942fa0b2b3c4c3f032",
+      "bytes": 2454,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/bitrate.c": {
+      "sha256": "dee8cf6ba17bfc6853ed833097b761f1dcce4a0a452e154a2ad26fdc58f08eda",
+      "bytes": 8730,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/bitrate.h": {
+      "sha256": "0ce4eb6aff007a7dc723e3d5a82a8ecae2c1e78661ae78516ea831cdc41e67d8",
+      "bytes": 2021,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/block.c": {
+      "sha256": "933f8ec5f5cf2e02e12021793ce6ebae22f04bc3897b8d8dba115c4cb98703df",
+      "bytes": 31638,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/books/Makefile.am": {
+      "sha256": "7dbe9eade42e5d5c715b5b6e260b5f9feb3247792a0e1be563b65317340c658b",
+      "bytes": 96,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/books/coupled/Makefile.am": {
+      "sha256": "9526cf45d1c6e28eeee39915b6d503033cb51ab15f1d2e229ca200eb7acc80cb",
+      "bytes": 109,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/books/coupled/res_books_51.h": {
+      "sha256": "57dd568fe528542f67fc5da8f38ca3a1e6c8b4335a61c478fdf48301b5e476e6",
+      "bytes": 471865,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/books/coupled/res_books_stereo.h": {
+      "sha256": "57c22bad8775c606358c78388351dd6f3f8febe43bc0c995cd19aa2fc7ce99a7",
+      "bytes": 645317,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/books/floor/Makefile.am": {
+      "sha256": "c8d508826f644d9ce6f288a1035307199fa006ef7c1fae70d319941a1b59ea1b",
+      "bytes": 89,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/books/floor/floor_books.h": {
+      "sha256": "8a3edb483830f6335d9fd28393f59ef6bd9ed0de0ac36385358df153d9580005",
+      "bytes": 51098,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/books/uncoupled/Makefile.am": {
+      "sha256": "b93ba5b1b4357399e2ff65f08fac8e2acf4f42486a15e48965991883f1364e09",
+      "bytes": 97,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/books/uncoupled/res_books_uncoupled.h": {
+      "sha256": "58d3fbda45b6e0fdfb6f6ea896649706f4eb661f89990d7f92fa0cf992932311",
+      "bytes": 248985,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/codebook.c": {
+      "sha256": "a51abc947cd0c895f5a8bf0d1729590a2577efd98b888f3cabb125152f2296df",
+      "bytes": 13869,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/codebook.h": {
+      "sha256": "ddb088f2517a92951a220c3c348f03a25b558b8671e1f1b4601d90f8562aeef9",
+      "bytes": 5075,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/codec_internal.h": {
+      "sha256": "587a80e43725954f6a834022d90065e1c3df65ec37698e66e1f466caf3a279bd",
+      "bytes": 5558,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/envelope.c": {
+      "sha256": "3af8d407a5555f4d534fff1e2d7439ed4d06dd0202c5b20c923d34cb5fbc44d1",
+      "bytes": 11046,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/envelope.h": {
+      "sha256": "db1e4998624c65e8b3c7399a0d9b5d9adf9fe7bada746bd325e05b0a6b8a9cda",
+      "bytes": 2195,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/floor0.c": {
+      "sha256": "783faa0787f3ef59d463eec7a2af90d7dbea93c98c9d051e8d8b27580fdb72f5",
+      "bytes": 7112,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/floor1.c": {
+      "sha256": "dc7805d56daf397b5b9ce8312b7a124b0e585908c5d30398c460bb5b1be8dfdd",
+      "bytes": 32008,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/highlevel.h": {
+      "sha256": "d894e59f0e1436f65a5f7b95e814d44ac64c37a34593a8ba9fcc5a7cd6a93ff1",
+      "bytes": 1897,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/info.c": {
+      "sha256": "298ea1bbe38e06849815ef66348d7a6248e9717c3ce1f41fe133626f9f78a887",
+      "bytes": 20553,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/lookup.c": {
+      "sha256": "b7223cda4a8914b8f83eae0b35f19d37b28ee57036e566f473f87bf51f1a8bc1",
+      "bytes": 3339,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/lookup.h": {
+      "sha256": "1c9a163300c9ee92275011c68f0ed0173e848ef2bcbb90154d0d6c66a804a877",
+      "bytes": 1280,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/lookup_data.h": {
+      "sha256": "10e8be7bd76ce0c3b3e66d6f51bee6159cb1435ca0e43d87772cae660a1b3b7c",
+      "bytes": 10227,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/lookups.pl": {
+      "sha256": "b73f5ccff52338984fc582b1eab7186621ba33e511e839205ac4072a150d62e0",
+      "bytes": 4057,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/lpc.c": {
+      "sha256": "56c68d0374e01e9c2b847cb8123548ad56cb37a5901963b26a3088102e74f2af",
+      "bytes": 4645,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/lpc.h": {
+      "sha256": "0b7976bb80d2249288ed3828caf37a9a9df4070f7ca3455f53bedadff25666ea",
+      "bytes": 1202,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/lsp.c": {
+      "sha256": "2e301718db7253d1315b2f061253bf7af8cfaff937d32c3f471ad0e1dcedfd47",
+      "bytes": 13039,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/lsp.h": {
+      "sha256": "a552a8072d754d0fcb1ab7bb05471ad7270a5f374a49c24f7eb63828a4533c93",
+      "bytes": 1209,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/mapping0.c": {
+      "sha256": "c0ac20938ec08e460f76a2df8d69d1b3523916315af23ffca665c2730c526ee3",
+      "bytes": 29573,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/masking.h": {
+      "sha256": "321ee2d1303084c5bd2cb6fd82b19b32c2e683e1daca89ef945d57fcb76ccef7",
+      "bytes": 40239,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/mdct.c": {
+      "sha256": "3cedefe21dd3be65214d7e2680c6508986f81336397dcdf0bfc9017019971a85",
+      "bytes": 16055,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/mdct.h": {
+      "sha256": "72b6a68498b26158440a05f570e598cbaad2765094188449d75ebd05dd283a89",
+      "bytes": 2025,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/misc.c": {
+      "sha256": "69aa806bbdbb73964535cb2e16392780f071752b4eba53ef71f9d9708e93621b",
+      "bytes": 6024,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/misc.h": {
+      "sha256": "9c622133ca32988f24f5454edeacfcac369c08d8b8064fade5398bdddd5abc5a",
+      "bytes": 2045,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/Makefile.am": {
+      "sha256": "4e59981a6d725514f75fdc43e20aa984b35ef1946481759794076e5300db4bc2",
+      "bytes": 326,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/floor_all.h": {
+      "sha256": "4baba71cbc84dbb97f9d58d22c0e2667aa4cf1fc5e999605f7c4b53bdba2c906",
+      "bytes": 7654,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/psych_11.h": {
+      "sha256": "404718eaf1c2984dc474dd6e38a7501b041223b06b2a21c8eda542aa237ed711",
+      "bytes": 2371,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/psych_16.h": {
+      "sha256": "be7b26d30bfc85f9569133654c5684132dd8c0a08833ab47069e4c921a720e25",
+      "bytes": 6456,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/psych_44.h": {
+      "sha256": "b5fa95e992fa9b271ad02df9801a41993d79e65522b0238c240f0a3e18f66cc0",
+      "bytes": 33065,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/psych_8.h": {
+      "sha256": "557939cd93e64c51e4413283557af6a254a4990e14957ba4077c9296b850d859",
+      "bytes": 4144,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/residue_16.h": {
+      "sha256": "e5dff797196994bcd1f50bcf778cb324a96f309a8cbd00d98336e82b2b9b3bf8",
+      "bytes": 4996,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/residue_44.h": {
+      "sha256": "87389b3978c3d2f5625edf95b93733201c4f132b4146c99069e6f594fc71f55b",
+      "bytes": 10204,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/residue_44p51.h": {
+      "sha256": "c03a05af1f816b050a7c26bad10ba986092f34e012f858d0d61712508e8003a5",
+      "bytes": 12531,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/residue_44u.h": {
+      "sha256": "9b170cd94c7494954fdba5f52d16868498adcb1c95194f229018a297dd8b45e2",
+      "bytes": 9405,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/residue_8.h": {
+      "sha256": "01331bfe3a7917340dedf46b2830bdb43c001033f0def1f6bb14aaa02e9f822b",
+      "bytes": 3309,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/setup_11.h": {
+      "sha256": "84919e919cbccff06b8d5c00df1a3293f0c009e804e541375eb05b5bab66ae76",
+      "bytes": 2891,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/setup_16.h": {
+      "sha256": "b10f4fb06904d5fd2337bb8e9bd482b08a8026160df7c56ee32cc7fd12fef18e",
+      "bytes": 3427,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/setup_22.h": {
+      "sha256": "f75375c09d0e8793173a1d155ebd639dcf7478c6e4afb2498648e019e55cb4ae",
+      "bytes": 2912,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/setup_32.h": {
+      "sha256": "239fb81a745e1a3290390aec75c8898e544f8a75f61b149085d4dc3ca8fff348",
+      "bytes": 3145,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/setup_44.h": {
+      "sha256": "f0fa07e417010f83d3ff31d2cf4f96bd25aa47af565e8433e7a89d6a57595894",
+      "bytes": 3110,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/setup_44p51.h": {
+      "sha256": "5f1a71916865c7134993a1d1a97fb222406240fd7d714aae8be488b953d8faa8",
+      "bytes": 2029,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/setup_44u.h": {
+      "sha256": "fe724830852b95f411f466cd7bdf6e9370ed11f2eaba25f8f46a28e7198ccad9",
+      "bytes": 2040,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/setup_8.h": {
+      "sha256": "5b3c98b6f8afcded5926c2d6dcf00cee47ca8da6de493439cc664810b9ccd055",
+      "bytes": 3010,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/modes/setup_X.h": {
+      "sha256": "12606718b69d0f99532311dba7b3b0d1cf1a53a2cd8e79153f0d8caf65f50f37",
+      "bytes": 4421,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/os.h": {
+      "sha256": "d6d1b2b6c02bfa1b6c4b6caf9773b953d77555fdf63d4c4f4c349122a1fecc2f",
+      "bytes": 5365,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/psy.c": {
+      "sha256": "ce76455842777ca249c4edc6d9e01d13471d840d849fe706be6f7b36ba899e05",
+      "bytes": 37109,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/psy.h": {
+      "sha256": "3386a6d167b2a9e82a7d44e0f8e175aea2408cbd93029f214aebdc4a22bd0eee",
+      "bytes": 4781,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/psytune.c": {
+      "sha256": "d1e0e03f52cf24ff427716ce39746ea94902a67977fa83e66347c9b475e3160e",
+      "bytes": 16787,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/registry.c": {
+      "sha256": "af257dd57029622c836b01081b13d034823d62aee9c633c20432c938d508f61c",
+      "bytes": 1816,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/registry.h": {
+      "sha256": "9b2b7af1c41cc3a1d2a0b8270c203acf8ebdc5c08c8694a9637443d30fd90b40",
+      "bytes": 1278,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/res0.c": {
+      "sha256": "57977d4bae316e7eb0595ab65d593f72ef7566650a59020d6b7c6d7e55223fd5",
+      "bytes": 25801,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/scales.h": {
+      "sha256": "1b28a0cc6a488e645f47213f678a8c154edc247763ebcf59c8c86295148806b5",
+      "bytes": 2850,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/sharedbook.c": {
+      "sha256": "7d4941563f05f9302f4978d5442bba1f512c003f8b014aad76392267db97dbe8",
+      "bytes": 18410,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/smallft.c": {
+      "sha256": "de29b633d30740e93337efa2566c9599e12d75fbeca98b6def446a5495c90605",
+      "bytes": 23439,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/smallft.h": {
+      "sha256": "43709dd0f1e6d03238d2af7a2cd53398f70447f385eec3dd27c219b09167fc63",
+      "bytes": 1251,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/synthesis.c": {
+      "sha256": "227012387f0c0e24ad4e6a98c7fc4c102bfe51d73d0a788f00c5d5072b32c110",
+      "bytes": 5359,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/tone.c": {
+      "sha256": "fbeded317f5397a00d57dde9eef09cf52abc691c399f27500f52a5dc2a0c5b1f",
+      "bytes": 1061,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/vorbisenc.c": {
+      "sha256": "0c9175b4d70b9f364d5a038a39cf5f50065266885c24435a6f0ff924ac20aba7",
+      "bytes": 40534,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/vorbisfile.c": {
+      "sha256": "cbb0f6b604846b31847a9c0c438b617dd7ec85dbf1a22bb1d4327f8792ff1f5d",
+      "bytes": 78722,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/window.c": {
+      "sha256": "7bdb99e07476a5db492f2062b99bf7045a805a07bf31d5e0f781233a7f8b76d0",
+      "bytes": 130781,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/hapticogg/third_party/vorbis/lib/window.h": {
+      "sha256": "c0e09b2e21cf77e240f0864a27cdf96e1f6a65ae9ecf71df56317f2de775f0f5",
+      "bytes": 1111,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/pcm_handoff.cpp": {
+      "sha256": "1b27638970037f22531af58793dba031d950c5f417147435d435275a9de8327e",
+      "bytes": 7443,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/cpp/pcm_streamer.cpp": {
+      "sha256": "64f804846c340779a89c2447a28220a2c3e65b47eb5b288466e59ba8f3975a03",
+      "bytes": 11829,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/gaolou/boneconduction/OggEncoder.java": {
+      "sha256": "70fa8a99cb8d1f0eb3cfeb91e8262de1328a751556482355c842ae78d45adaa5",
+      "bytes": 1388,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/AppMotion.kt": {
+      "sha256": "444a6071b80d305840f36e5e1057b153adfe9a91995e5a8a310663a8a036a97d",
+      "bytes": 1731,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/AudioRouter.java": {
+      "sha256": "b4b4d799b519065c1dcc3e35a83fedf8cf83a087405fa4e89195b06901156532",
+      "bytes": 1806,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/AudioSync.java": {
+      "sha256": "745b01c4287eca5ef7d8665ce88658cd2c3a71b4114febe2532335a7bbcf7ccd",
+      "bytes": 1493,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/AudioSyncCard.kt": {
+      "sha256": "1ebfe326dcc77518ea72db497a0a0d95c3680fbc0b775b9098b89c4fae5fab48",
+      "bytes": 5739,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/BoneApp.java": {
+      "sha256": "36f9cc1fcb2298703433e76f4e4a02047c4e1d452a1e0c1eb5c888a62c54c66f",
+      "bytes": 1151,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/CaptureEngine.java": {
+      "sha256": "3561530eeffbe398b4c18d8655d08cd1bf80c7a814fcad62c7bfdb87d042c96b",
+      "bytes": 9897,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/CaptureOutput.java": {
+      "sha256": "ac5b62974401045ff280258444a45fc8a53d21a86560a500b3b8cc96891cb697",
+      "bytes": 585,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/DigitalSpectrumView.kt": {
+      "sha256": "a85ddf5d1fbf7ab83cff3b590418d78fe0b935dea0aeccf64a948e4454cd320e",
+      "bytes": 7098,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/DspControls.kt": {
+      "sha256": "572ac2426d2f3959dfb129f5fb0d7e8065ee8ce915b3d4d98ebe8a9a792d2514",
+      "bytes": 11802,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/DspParameters.java": {
+      "sha256": "60c18a5a39c4d181f615527e1719e699a2c123c15ee80ef89f58838cf4f1f314",
+      "bytes": 5722,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/DspSettings.java": {
+      "sha256": "450977bf1b9e7d0c4546c6187d503f1574548c676facb05d22cb257204cbb92c",
+      "bytes": 2927,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/EngineApp.kt": {
+      "sha256": "9bc919dbce65ce7884cecc615c17def90a173dd3b0b178c649ae96865d48f714",
+      "bytes": 21563,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/EngineDiagnostics.java": {
+      "sha256": "af2faf27f4d75fc8ed04d30c91806e88416497829cbf99fed564493618d778e1",
+      "bytes": 3996,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/EngineUi.kt": {
+      "sha256": "80795c3f069eca64d6f0b77f4175587117c02b657fb3d99b6aa71ee3cccce9b2",
+      "bytes": 3885,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/GainSafetyDialog.kt": {
+      "sha256": "48a44df0e06f12e97c51f2a938c48b1789980989a7d28ec17e83987ca6e7c69d",
+      "bytes": 2436,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/HapticOggSink.java": {
+      "sha256": "b263f403250dd5ab888fb7e85e0f353b788b33bb91b7c8148ff0524a0c17af55",
+      "bytes": 16286,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/HapticOutput.java": {
+      "sha256": "4e46c92533151b3068ea9a8f95e91bc65b28238cf1013bbe4d916c18b9972806",
+      "bytes": 5719,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/HapticService.java": {
+      "sha256": "ee21220eca119ddb6d18da4ae64f6ee39dbfe7eb5d46b009620f3b80738bcba3",
+      "bytes": 14853,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/HapticTileService.java": {
+      "sha256": "70e1223bc120842f6840b8e1ab4d7c79687e435237c1990ab9aa5aad9bd90b59",
+      "bytes": 1923,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/HighGainConsent.java": {
+      "sha256": "83ef29767c3f74cd0334cce381c279f6e9b99284e378403ed2fb6d2f4959071e",
+      "bytes": 1709,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/K80UDevice.java": {
+      "sha256": "bb3109016a904390ec9ae7cd6a09e3e6137a261af3f1e9ab1b6543e060f78012",
+      "bytes": 355,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/MainActivity.kt": {
+      "sha256": "20323ce9418347b0962eae4b93cac0fdd282dd167a2a959028b8b781a33ce160",
+      "bytes": 26504,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/MicLoopbackTestEngine.java": {
+      "sha256": "7d2ddf54f991b0292019976b8ca220c7fc88a64091d0bf2afa9ca256ab8e9927",
+      "bytes": 9105,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/ParameterStore.java": {
+      "sha256": "1b6b9502d7b153e78f88ee1bdf1f2d15050d77bc67a7bf886554509aea9571b3",
+      "bytes": 689,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/PcmBufferConfig.java": {
+      "sha256": "c67e488bbd015f238c7c9a46f76fe5b37aab490ad013a8da4420633e29bcd9d0",
+      "bytes": 1140,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/PcmBufferDialog.kt": {
+      "sha256": "edd6e23b09d3682515fef94fb1f3852f419366c370342898a893256877e2473d",
+      "bytes": 4368,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/PcmPacket.java": {
+      "sha256": "4b15a8bf8d432b747093959c5a75d07383e2e8d841982edd5ea049a534f4220d",
+      "bytes": 647,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/PcmPipe.java": {
+      "sha256": "7b637b8b2caa2e227de4ba7b49e811c473951c39b93b221481b82cfff757c98f",
+      "bytes": 4883,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/PcmProcessingOutput.java": {
+      "sha256": "423e30a5fcfe01602fbb44de59e0d8a2710815f968e5fcd8ed9cd7ec0ea57adb",
+      "bytes": 4279,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/PcmProcessor.java": {
+      "sha256": "d1a18faf4b41289f55b08cd1d30309511e32ff861d352fc84a5ec1ef170ff50f",
+      "bytes": 6885,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/PcmRouteSink.java": {
+      "sha256": "cdb6e0621446bc303ae97e7c22a449366b7aa08de5f567ce9bfdd9c8ced282f9",
+      "bytes": 18107,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/PcmSelfTestEngine.java": {
+      "sha256": "ab37d7ec4757021cea002b462fe08f16fa207d32455a31cac22db3a74bbb341d",
+      "bytes": 3848,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/Prefs.java": {
+      "sha256": "d3f3c7777b17eb78251d9307f7cbbc7bfd41dff610f1e2cb5c5c62497fc9f4d4",
+      "bytes": 3738,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/RealtimeSpectrum.java": {
+      "sha256": "1edf575c624f8995c1744b639f72f63b5bafa1b5d1c7e460593a65fcfa9cea87",
+      "bytes": 6814,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/RouteEvidence.java": {
+      "sha256": "0b78d29508ac49a2d6aa5aeb1609d656c672dd4cdcee55ed29f66f6029cd9c96",
+      "bytes": 5864,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/SelfTestEngine.java": {
+      "sha256": "6c2152c3be5c9957fc8639960678a49df9db593a10cb4abb8432ad00e3af325a",
+      "bytes": 10473,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/SpectrumAnalyzer.java": {
+      "sha256": "c69b4780aac94894d1b1e86bef57fc90f0d01e27c8010ce604a2146eaa47cd34",
+      "bytes": 3269,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/SpectrumEnvelope.java": {
+      "sha256": "f198736506b43e6f0e17e7cdebab06fe1aaaf21952de12662e1ec10124575c31",
+      "bytes": 1182,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/SpectrumPresentation.java": {
+      "sha256": "4aac6ea8d47be912b02df31696b494cda1c1a470b095fdcdb9bd304df5eb6c13",
+      "bytes": 1201,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/UiHaptics.kt": {
+      "sha256": "1569cb54d907d7432470718a8527efa05a91a16465600ce68f80ffbd631dcbe3",
+      "bytes": 2678,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/VibratorFallback.java": {
+      "sha256": "c776f50477f167ebaa4178e655e9f50bd56f1cfcc5dcc66a86d3f237074b0f78",
+      "bytes": 3047,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/jniLibs/arm64-v8a/libhapticogg.so": {
+      "sha256": "ce88947a8c20d3ea1e4f3d2fb5a11dcd9636eab28a4871c256a814e77560f764",
+      "bytes": 1780584,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/jniLibs/armeabi-v7a/libhapticogg.so": {
+      "sha256": "19502224fc79a00a0d467f52188b9953a742e228e7edaff7311073868c214fe2",
+      "bytes": 1351172,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable-nodpi/coolapk.webp": {
+      "sha256": "8f0651b65cf6ebdca91c41e148edee7e2b1d40c999c13512934b97a9f1b764ea",
+      "bytes": 12174,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable-nodpi/donate_alipay.webp": {
+      "sha256": "829735d840bb2222f63d62eb28d33267e4b2af2b19492fd5975325f1c65f2688",
+      "bytes": 32788,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable-nodpi/donate_wechat.webp": {
+      "sha256": "ab55f3f2ebc83d583a65b75121de694aee2924f1060af63a056af7c589c01aa7",
+      "bytes": 25208,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable-nodpi/donate_wechat_pay.webp": {
+      "sha256": "d89acb6a5df4037200a7d8adf501e10ee609263cc763256ba0f62dd03dab397a",
+      "bytes": 26130,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable-nodpi/payment_alipay.webp": {
+      "sha256": "cba17db75a99bc1bc4b0082e456af7fed7a1b5942fbda160a29567ce8f54cb56",
+      "bytes": 3568,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable-nodpi/payment_wechat_pay.webp": {
+      "sha256": "ad1f92817bf925fe5b38930c36c882fcbe2f3a98aaa0c27f74456d51532b97b5",
+      "bytes": 4154,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable-nodpi/payment_wechat_reward.webp": {
+      "sha256": "77ae86103dded9871b18abf541a3aeb1df14d54e59b866b8acb8f8560bd7873f",
+      "bytes": 4696,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_about.xml": {
+      "sha256": "d29827a1e2381e6b02a051cf0e6a702fcbec576c15c8852d3f2f87840f45dd7a",
+      "bytes": 677,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_back.xml": {
+      "sha256": "1820acd9b96fac75d8fc05714d9412e85db5a86b37dd5f8f917506b964bb0ade",
+      "bytes": 470,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_close.xml": {
+      "sha256": "5afc1754e7fa4808e83d36d17e0893bceae5065cb62acd99d04dffc038c45249",
+      "bytes": 456,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_expand.xml": {
+      "sha256": "ea16ad96d419df3633e051b30b3598db6b1a4dba3cbe647839d94f1116df4434",
+      "bytes": 390,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_github.xml": {
+      "sha256": "5ea9221609483c0b3f120d5290ca510927eb6e93f3560b05b3a9120ba81ecc6b",
+      "bytes": 637,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_haptic.xml": {
+      "sha256": "2570ee8437de2c07854829cac5486f3462021cd3cc27dcbe9e88ceec1642e7ec",
+      "bytes": 788,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_heart.xml": {
+      "sha256": "376a6dd246ece95816eb326323332cca405a610b4490825e0fc7331f484d8234",
+      "bytes": 579,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_launcher_background.xml": {
+      "sha256": "5a6535c184b03ffdd09f0e8a5493f37eef9c06cd837cb98d4c9e74beb8d8da77",
+      "bytes": 259,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_launcher_foreground.xml": {
+      "sha256": "5a6aeaac75f8ac8a1045c0ecb92c56bf10f68d0a76b62503cfeaf2134921b091",
+      "bytes": 3522,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_launcher_monochrome.xml": {
+      "sha256": "2570ee8437de2c07854829cac5486f3462021cd3cc27dcbe9e88ceec1642e7ec",
+      "bytes": 788,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_playback.xml": {
+      "sha256": "90305e08e3e6701c4b8e83b7329ba97ab5693ccc75b88d9152b5155dd55235f5",
+      "bytes": 404,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_qq.xml": {
+      "sha256": "69a32919a35a458a7e14a78340476ca598ea0277cd6dab5a6829cb61713bef3e",
+      "bytes": 569,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_settings.xml": {
+      "sha256": "e37a0fcc7505ed8a69e0cccc686a8a393a9211e323d3c5fb23c7c2b03492810b",
+      "bytes": 528,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/drawable/ic_tune.xml": {
+      "sha256": "48ab80b468c08c4fe3c0365747a3080176458beb31510ad1ac51e6cd8634321c",
+      "bytes": 527,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml": {
+      "sha256": "efcdbc40350be2d99b8cbbdf030b83bc340b5d69461814f9cf118fc4b1d70703",
+      "bytes": 262,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml": {
+      "sha256": "efcdbc40350be2d99b8cbbdf030b83bc340b5d69461814f9cf118fc4b1d70703",
+      "bytes": 262,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml": {
+      "sha256": "f84de941a326962944256503c9067426a6feaf897483a99a6ee0489a07a397bb",
+      "bytes": 327,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-anydpi-v33/ic_launcher_round.xml": {
+      "sha256": "f84de941a326962944256503c9067426a6feaf897483a99a6ee0489a07a397bb",
+      "bytes": 327,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-hdpi/ic_launcher.png": {
+      "sha256": "f002539f2c36042391e750044fe4800217169fbd0611b02bd3bc8c49e2ed9741",
+      "bytes": 7671,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-hdpi/ic_launcher_round.png": {
+      "sha256": "f002539f2c36042391e750044fe4800217169fbd0611b02bd3bc8c49e2ed9741",
+      "bytes": 7671,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-mdpi/ic_launcher.png": {
+      "sha256": "4440757664d9eed8e33415f6339fab5aa9c12360b28468efbd7f94b4c219bbe6",
+      "bytes": 4434,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-mdpi/ic_launcher_round.png": {
+      "sha256": "4440757664d9eed8e33415f6339fab5aa9c12360b28468efbd7f94b4c219bbe6",
+      "bytes": 4434,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-xhdpi/ic_launcher.png": {
+      "sha256": "b75e504d04d3fd6996184e7578a5cf17113967797e71af3f130f9eadae693b03",
+      "bytes": 11450,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-xhdpi/ic_launcher_round.png": {
+      "sha256": "b75e504d04d3fd6996184e7578a5cf17113967797e71af3f130f9eadae693b03",
+      "bytes": 11450,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-xxhdpi/ic_launcher.png": {
+      "sha256": "ad224a65504c3e7ff7eab8cc68dc307fa1ecb318e3ceb9b6907f7d14247c7d46",
+      "bytes": 19197,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png": {
+      "sha256": "ad224a65504c3e7ff7eab8cc68dc307fa1ecb318e3ceb9b6907f7d14247c7d46",
+      "bytes": 19197,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": {
+      "sha256": "6177962aaf7f48a4b4a28a03cddf1e5b12e0a03b1e59be095d52a8eccbe2369a",
+      "bytes": 27500,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png": {
+      "sha256": "6177962aaf7f48a4b4a28a03cddf1e5b12e0a03b1e59be095d52a8eccbe2369a",
+      "bytes": 27500,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/values/colors.xml": {
+      "sha256": "30f692b8761ff698da305202ccebf194434b5a55e5e63b88341c6976597c9674",
+      "bytes": 231,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/values/strings.xml": {
+      "sha256": "344b6f344bdc82bcf159c0519de84f92e25a41182bd9a741f159f9224f17e241",
+      "bytes": 556,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/values/styles.xml": {
+      "sha256": "561ad58934d38caa158db0359a12ed97abff575da7d7bc13a4bddf1f6826f184",
+      "bytes": 664,
+      "role": "frozen build14 app main"
+    },
+    "app/src/main/res/xml/data_extraction_rules.xml": {
+      "sha256": "5511fd8d67d5d7fcc1b0f61c76fba0faa9b2eb3d96dc64893d9011797956143f",
+      "bytes": 267,
+      "role": "frozen build14 app main"
+    },
+    "app/build.gradle": {
+      "sha256": "9b39b213dc8bd93e9db24d8d6541dbcee72731f7794be7d9ba7ee7db8b4c4ff0",
+      "bytes": 1156,
+      "role": "version/history/contributor metadata"
+    },
+    "app/src/main/java/com/k80uu/boneconduction/AboutSheet.kt": {
+      "sha256": "fb51189bc4ab6d656655eead218bf12ca419be171f697aec56a2b824b78bef27",
+      "bytes": 26595,
+      "role": "version/history/contributor metadata"
+    },
+    "settings.gradle": {
+      "sha256": "4562e6baf519e2440941277efa53feebaa30df256e322551c1e375aa0e92f970",
+      "bytes": 349,
+      "role": "version/history/contributor metadata"
+    },
+    "examples/MiuixHapticsReference/.gitignore": {
+      "sha256": "bcff84d900702ac11a2f2ef8e652b31d7b2a047263813592e8817a05b6edacc8",
+      "bytes": 47,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/LICENSE": {
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809",
+      "bytes": 35823,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/README.md": {
+      "sha256": "7abd5f12bc35b35b3c67b5318ed6735a5d4b865ad30b8ff1a83b69cc90754c1d",
+      "bytes": 4419,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/THIRD_PARTY_NOTICES.md": {
+      "sha256": "d1ae198084973f71732c8d573bd2400a03341966123b0e5220335b78fbacb9a8",
+      "bytes": 778,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/build.gradle.kts": {
+      "sha256": "9cbb95d8e0d71c72661dcd6be426b65f89c18d4d35d3962e29ac70b05409e14a",
+      "bytes": 795,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/main/AndroidManifest.xml": {
+      "sha256": "0177deebc1fe88107bc3eeac82226875cbe887efa8dd218acda797bdf824bf55",
+      "bytes": 555,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/main/java/com/k80uu/miuixhapticsreference/HapticInteractionController.kt": {
+      "sha256": "36e057db945c6251b7f490007935aefedd2425105f0000b75e458ac8812591e1",
+      "bytes": 2744,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/main/java/com/k80uu/miuixhapticsreference/MainActivity.kt": {
+      "sha256": "f7b0f1bbbc8b1de7dfb0223d9711e94600559b6e9bc19916d8d7a640f92dc6a4",
+      "bytes": 355,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/main/java/com/k80uu/miuixhapticsreference/MiuixHapticsReferenceApp.kt": {
+      "sha256": "b6c637607550140d0eabbbedb6f47cd1e91b20d75196ed7adb927cdee7f8e019",
+      "bytes": 12771,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/main/java/com/k80uu/miuixhapticsreference/ReferenceMotion.kt": {
+      "sha256": "bbe40c251d031719f0c914e668e340460ba8b260d21e98cf9f574e3a6b5a60f5",
+      "bytes": 1776,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/main/java/com/k80uu/miuixhapticsreference/ReferenceNavigation.kt": {
+      "sha256": "785c33db0bb06fa518b4f92e444d892017e513b52bc08c0a45d35796b70510ad",
+      "bytes": 819,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/main/res/drawable/ic_playback.xml": {
+      "sha256": "90305e08e3e6701c4b8e83b7329ba97ab5693ccc75b88d9152b5155dd55235f5",
+      "bytes": 404,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/main/res/drawable/ic_settings.xml": {
+      "sha256": "e37a0fcc7505ed8a69e0cccc686a8a393a9211e323d3c5fb23c7c2b03492810b",
+      "bytes": 528,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/main/res/drawable/ic_tune.xml": {
+      "sha256": "48ab80b468c08c4fe3c0365747a3080176458beb31510ad1ac51e6cd8634321c",
+      "bytes": 527,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/test/java/com/k80uu/miuixhapticsreference/GuardedHapticFeedbackTest.kt": {
+      "sha256": "4771d6f1281a448ddb1aac1ced6cd670792d32dd14ab7f84f05f94829b2fe4be",
+      "bytes": 1013,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/app/src/test/java/com/k80uu/miuixhapticsreference/HapticInteractionControllerTest.kt": {
+      "sha256": "57e13bd95041a8e4e467d2f1b1b85a683d9cee867f4d29a02dff4e144a4a027b",
+      "bytes": 2254,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/build.gradle.kts": {
+      "sha256": "4dc2fde8b868f7f6447f58a0a5c9e121b440c84734524b13901d1037c717d25e",
+      "bytes": 149,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/gradle.properties": {
+      "sha256": "e6b436ff6a08da8b8c05e0e2fc1a7f40f41701bb506cd80fc2ddfd7b6e3b3b2b",
+      "bytes": 109,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/gradle/wrapper/gradle-wrapper.jar": {
+      "sha256": "7a9ce74cff467ca1bf60a4fcd9f05185acceda4d0f382434d393e17864262c5d",
+      "bytes": 47505,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/gradle/wrapper/gradle-wrapper.properties": {
+      "sha256": "14575ef6e913ea56873ed76eca20c30cbe667518092fe96e746d5087c1246614",
+      "bytes": 207,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/gradlew": {
+      "sha256": "0367e8c7d789376a26af723e17b3f05cb09f07361da0ac0aef75d4693c42b001",
+      "bytes": 8904,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/gradlew.bat": {
+      "sha256": "d539676c48b596afda64c963ec8f7ee56c7b3fe7e3b81d1dbe2d1a1e3dd9e9f8",
+      "bytes": 2848,
+      "role": "frozen standalone reference"
+    },
+    "examples/MiuixHapticsReference/settings.gradle.kts": {
+      "sha256": "f851801f91493f737ab805538089bdc719df0032527064de73c8156d27c4eb48",
+      "bytes": 341,
+      "role": "frozen standalone reference"
+    }
+  }
+}

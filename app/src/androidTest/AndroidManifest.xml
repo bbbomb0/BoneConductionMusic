@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <instrumentation android:name="com.k80uu.boneconduction.SpectrumUiInstrumentation"
+        android:targetPackage="io.github.bbbomb0.soundengine"
+        android:label="Synthetic spectrum UI verification" />
+    <instrumentation android:name="com.k80uu.boneconduction.StopRaceInstrumentation"
+        android:targetPackage="io.github.bbbomb0.soundengine" android:label="Digital-zero native stop regression" />
+    <instrumentation android:name="com.k80uu.boneconduction.ReadmeScreenshotInstrumentation"
+        android:targetPackage="io.github.bbbomb0.soundengine" android:label="Actual 1.3.0 README screenshots" />
+</manifest>

@@ -76,14 +76,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
 import androidx.compose.ui.res.painterResource
 
-private data class AccentPalette(val name: String, val seed: Color)
-
-private val accentPalettes = listOf(
-    AccentPalette("澎湃蓝", Color(0xFF3482FF)),
-    AccentPalette("共振青", Color(0xFF168B8B)),
-    AccentPalette("星轨靛", Color(0xFF6554C0)),
-)
-
 class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_AUTO_START = "auto_start"
@@ -136,9 +128,27 @@ class MainActivity : ComponentActivity() {
     }
 
     private lateinit var prefs: Prefs
+    internal var dspParameters by mutableStateOf(DspParameters.original(35))
+        private set
+    internal var diagnosticsText by mutableStateOf("尚无本次 PCM 数字采样")
+        private set
+    internal var pcmBufferIndex by mutableIntStateOf(PcmBufferConfig.DEFAULT_INDEX)
+        private set
+    internal var pcmBufferStatus by mutableStateOf("下次启动使用 128×4")
+        private set
+    internal var outputWave by mutableStateOf(DoubleArray(64))
+        private set
+    private var exportPayload = ""
+    private val diagnosticsLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) Thread({
+            runCatching { contentResolver.openOutputStream(uri)?.use { it.write(exportPayload.toByteArray(Charsets.UTF_8)) } }
+                .onFailure { runOnUiThread { toast("诊断导出失败：${it.message}") } }
+        }, "diagnostic-export").start()
+    }
     private var pendingSource = Prefs.SOURCE_SYSTEM
     private var testEngine: PcmSelfTestEngine? = null
     private var micLoopbackEngine: MicLoopbackTestEngine? = null
+    private var uiFeedbackBlockedUntil = 0L
     private enum class GainAction { Commit, SystemAudio, Microphone, SelfTest, MicTest }
     private val gainConsent = HighGainConsent()
     private var gainAction = GainAction.Commit
@@ -175,6 +185,10 @@ class MainActivity : ComponentActivity() {
         private set
     internal var themeMode by mutableIntStateOf(0)
         private set
+    internal var reducedMotion by mutableStateOf(false)
+        private set
+    internal var uiHapticsEnabled by mutableStateOf(true)
+        private set
     internal var accentPalette by mutableIntStateOf(0)
         private set
     internal var selfTestButtonText by mutableStateOf("低电平单音自检")
@@ -183,18 +197,25 @@ class MainActivity : ComponentActivity() {
         private set
     internal var micTestButtonText by mutableStateOf("麦克风 → 0916C 联测音")
         private set
-    internal var micTestStatus by mutableStateOf("会短暂播放低音量 2.5 kHz 检查音，经麦克风送入马达；请先停止实时引擎。")
+    internal val isPcmTestRunning: Boolean
+        get() = testEngine?.isRunning == true || micLoopbackEngine?.isRunning == true
+    internal var micTestStatus by mutableStateOf("会短暂播放低音量 2.5 kHz 检查音，经麦克风送入马达；请先停止实时引擎")
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        pcmBufferIndex = prefs.pcmBufferConfig().index
         gainPercent = prefs.gainPercent()
+        dspParameters = prefs.dspParameters()
+        HapticService.applyParameters(dspParameters)
         directPcmRoute = prefs.directPcmRoute()
         replayAudio = prefs.replayAudio()
         earpiece = prefs.earpiece()
         themeMode = prefs.themeMode()
         accentPalette = prefs.accentPalette()
+        reducedMotion = prefs.reducedMotion()
+        uiHapticsEnabled = prefs.uiHaptics()
         enableEdgeToEdge()
         updateSystemBarAppearance()
         setContent { BoneConductionApp(this) }
@@ -223,16 +244,25 @@ class MainActivity : ComponentActivity() {
 
     internal fun startSystemAudio() = beginStart(Prefs.SOURCE_SYSTEM)
     internal fun startMicrophone() = beginStart(Prefs.SOURCE_MIC)
-    internal fun stopHaptics() = HapticService.stop(this)
+    internal fun stopHaptics() {
+        uiFeedbackBlockedUntil = SystemClock.uptimeMillis() + 2_000L
+        HapticService.stop(this)
+    }
 
     internal fun previewGain(value: Float) {
         gainPercent = value.roundToInt().coerceIn(10, 200)
+        // Unconfirmed high gain stays a UI draft; it never reaches a running sink.
+        if (HighGainConsent.isGainAllowed(gainPercent) && !gainWarningVisible) {
+            val p = dspParameters.buildUpon().gain(gainPercent).build()
+            if (HapticService.applyParameters(p)) dspParameters = p
+        }
     }
 
     internal fun commitGain() {
         if (safetyExiting || gainWarningVisible) return
         if (requireHighGainConsent(GainAction.Commit, force = true)) return
         prefs.setGainPercent(gainPercent)
+        updateDsp(dspParameters.buildUpon().gain(gainPercent).build(), persist = true)
         HapticService.reload(this)
     }
 
@@ -267,6 +297,7 @@ class MainActivity : ComponentActivity() {
         val action = gainAction
         gainPercent = gainConsent.gain()
         prefs.setGainPercent(gainPercent)
+        updateDsp(dspParameters.buildUpon().gain(gainPercent).build(), persist = true)
         gainWarningVisible = false
         handler.removeCallbacks(gainWarningTick)
         gainConsent.cancel()
@@ -312,6 +343,13 @@ class MainActivity : ComponentActivity() {
         HapticService.reload(this)
         if (!value) toast("已切换到通用兼容触觉；K80U歌曲直通请保持此开关开启")
     }
+    internal fun setPcmBuffer(index: Int) {
+        val config = PcmBufferConfig.at(index)
+        prefs.setPcmBufferConfig(index)
+        pcmBufferIndex = index
+        pcmBufferStatus = if (serviceRunning) "已请求 ${config.label()}，等待本次输出确认" else "下次启动使用 ${config.label()}"
+        HapticService.updateBuffer(this)
+    }
 
     internal fun setReplayAudio(value: Boolean) {
         replayAudio = value
@@ -325,6 +363,15 @@ class MainActivity : ComponentActivity() {
         HapticService.reload(this)
     }
 
+    internal fun setReducedMotion(value: Boolean) { reducedMotion = value; prefs.setReducedMotion(value) }
+    internal fun setUiHaptics(value: Boolean) { uiHapticsEnabled = value; prefs.setUiHaptics(value) }
+
+    // Read at feedback time, not just at a 1.5-second UI status refresh.
+    internal fun uiHapticsAllowed(): Boolean = uiHapticsEnabled && !reducedMotion && !safetyExiting &&
+        !gainWarningVisible && !HapticService.isAlive() && !HapticService.isRunning() &&
+        testEngine == null && micLoopbackEngine == null && SystemClock.uptimeMillis() >= uiFeedbackBlockedUntil &&
+        !HapticService.status().contains("未确认") && !selfTestStatus.contains("释放未确认") && !micTestStatus.contains("释放未确认")
+
     internal fun setThemeMode(value: Int) {
         themeMode = value.coerceIn(0, 2)
         prefs.setThemeMode(themeMode)
@@ -337,6 +384,7 @@ class MainActivity : ComponentActivity() {
     }
 
     internal fun toggleSelfTest() {
+        uiFeedbackBlockedUntil = SystemClock.uptimeMillis() + 2_000L
         val current = testEngine
         if (current?.isRunning == true) {
             current.stop()
@@ -366,6 +414,7 @@ class MainActivity : ComponentActivity() {
     }
 
     internal fun toggleMicLoopbackTest() {
+        uiFeedbackBlockedUntil = SystemClock.uptimeMillis() + 2_000L
         if (requireHighGainConsent(GainAction.MicTest)) return
         val current = micLoopbackEngine
         if (current?.isRunning == true) {
@@ -417,6 +466,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun continueStart() {
+        uiFeedbackBlockedUntil = SystemClock.uptimeMillis() + 2_000L
         if (pendingSource == Prefs.SOURCE_MIC) {
             HapticService.startMicrophone(this)
         } else {
@@ -429,6 +479,9 @@ class MainActivity : ComponentActivity() {
         serviceRunning = HapticService.isRunning()
         activeSource = HapticService.activeSource()
         inputPeak = HapticService.inputPeak()
+        diagnosticsText = EngineDiagnostics.summary()
+        pcmBufferStatus = if (serviceRunning) EngineDiagnostics.bufferStatus() else "下次启动使用 ${PcmBufferConfig.at(pcmBufferIndex).label()}"
+        EngineDiagnostics.latest()?.let { outputWave = it.waveform() }
         val micUsesPcm = isK80U && serviceRunning && activeSource == Prefs.SOURCE_MIC
         val outputPath = if (isK80U && (directPcmRoute || micUsesPcm)) "输出：0916C PCM 直通" else "输出：Android 兼容触觉"
         statusText = HapticService.status() + "\n" + outputPath
@@ -436,12 +489,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        RealtimeSpectrum.foreground(true)
         updateSystemBarAppearance()
         handler.removeCallbacks(refreshTask)
         handler.post(refreshTask)
     }
 
     override fun onPause() {
+        RealtimeSpectrum.foreground(false)
         handler.removeCallbacks(refreshTask)
         super.onPause()
     }
@@ -457,6 +512,60 @@ class MainActivity : ComponentActivity() {
 
     private fun toast(text: String) {
         Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+    }
+
+    internal fun updateDsp(p: DspParameters, persist: Boolean = false) {
+        if (p.mode == DspParameters.Mode.TACTILE && !ParameterStore.TACTILE_UI_ENABLED) return
+        if (!HapticService.applyParameters(p)) return
+        dspParameters = p
+        if (persist) prefs.setDspParameters(p)
+    }
+
+    internal fun saveDsp() { prefs.setDspParameters(dspParameters) }
+    internal fun resetModeDsp() {
+        updateDsp(DspParameters.original(dspParameters.gainPercent), persist = true)
+    }
+    internal fun clearPersonalSettings() {
+        if (HapticService.isAlive() || testEngine != null || micLoopbackEngine != null) {
+            toast("请先停止输出和自检，再清除全部设置")
+            return
+        }
+        prefs.clearPersonalSettings()
+        gainPercent = prefs.gainPercent()
+        dspParameters = prefs.dspParameters()
+        HapticService.applyParameters(dspParameters)
+        directPcmRoute = prefs.directPcmRoute()
+        replayAudio = prefs.replayAudio(); earpiece = prefs.earpiece()
+        themeMode = prefs.themeMode(); accentPalette = prefs.accentPalette(); reducedMotion = prefs.reducedMotion()
+        uiHapticsEnabled = prefs.uiHaptics()
+        pcmBufferIndex = prefs.pcmBufferConfig().index
+        updateSystemBarAppearance()
+    }
+    internal fun exportDiagnostics() {
+        val json = org.json.JSONObject()
+        json.put("schema", 1).put("application_version", packageManager.getPackageInfo(packageName, 0).versionName)
+            .put("candidate_hardware_acceptance", "PENDING")
+            .put("algorithm", dspParameters.mode.name).put("backend", if (isK80U && directPcmRoute) "PCM_MONO" else "COMPATIBILITY")
+            .put("parameters", DspSettings.encode(dspParameters)).put("gain_percent", dspParameters.gainPercent)
+            .put("status", HapticService.status()).put("digital_telemetry", EngineDiagnostics.summary())
+            .put("physical_response", "UNVERIFIED").put("native_frames_semantics", "successful pcm_write calls; not motor response")
+            .put("wall_clock_ms", System.currentTimeMillis())
+        EngineDiagnostics.latest()?.let { s ->
+            json.put("digital_counts", org.json.JSONObject()
+                .put("captured_frames", s.capturedFrames).put("processed_frames", s.processedFrames)
+                .put("submitted_frames", s.submittedFrames).put("completed_pipe_frames", s.pipeFrames)
+                .put("alsa_success_frames", if (s.nativeFrames < 0) org.json.JSONObject.NULL else s.nativeFrames)
+                .put("native_recovered_xruns", if (s.nativeRecoveredXruns < 0) org.json.JSONObject.NULL else s.nativeRecoveredXruns)
+                .put("native_discarded_frames", s.nativeDiscardedFrames).put("native_resyncs", s.nativeResyncs)
+                .put("native_observed_age_ms", if (s.nativeObservedNanos == 0L) org.json.JSONObject.NULL else (System.nanoTime() - s.nativeObservedNanos) / 1_000_000)
+                .put("writer_queue_frames", s.queuedFrames).put("writer_queue_ms", s.queuedFrames / 48.0)
+                .put("processing_queue_upper_frames", s.processingQueueFrames).put("processing_drop_frames", s.processingDroppedFrames)
+                .put("writer_drop_frames", s.droppedFrames).put("hard_clipped_samples", s.clipped)
+                .put("input_stereo_rms_processed_blocks", s.inputRms).put("output_mono_rms", s.outputRms)
+                .put("observed_age_ms", (System.nanoTime() - s.observedNanos) / 1_000_000).put("lifecycle", s.lifecycle))
+        }
+        exportPayload = json.toString(2)
+        diagnosticsLauncher.launch("soundengine-diagnostics.json")
     }
 
     private fun updateSystemBarAppearance() {
@@ -475,309 +584,3 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable
-private fun BoneConductionApp(activity: MainActivity) {
-    val palette = accentPalettes[activity.accentPalette.coerceIn(0, accentPalettes.lastIndex)]
-    val nativePalette = activity.accentPalette == 0
-    val colorMode = when (activity.themeMode) {
-        1 -> if (nativePalette) ColorSchemeMode.Light else ColorSchemeMode.MonetLight
-        2 -> if (nativePalette) ColorSchemeMode.Dark else ColorSchemeMode.MonetDark
-        else -> if (nativePalette) ColorSchemeMode.System else ColorSchemeMode.MonetSystem
-    }
-    val themeController = remember(colorMode, palette.seed) {
-        ThemeController(colorMode, keyColor = palette.seed)
-    }
-    var advancedExpanded by rememberSaveable { mutableStateOf(false) }
-    var showAbout by rememberSaveable { mutableStateOf(false) }
-    val scrollBehavior = MiuixScrollBehavior()
-
-    MiuixTheme(controller = themeController) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = MiuixTheme.colorScheme.surface,
-            topBar = {
-                TopAppBar(
-                    title = "声动引擎",
-                    largeTitle = "声动引擎",
-                    scrollBehavior = scrollBehavior,
-                    subtitle = if (activity.isK80U) "K80 Ultra · 0916C 实时 PCM" else "实时音频 · 触觉反馈",
-                    actions = {
-                        IconButton(onClick = { showAbout = true }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_about),
-                                contentDescription = "关于声动引擎",
-                                tint = MiuixTheme.colorScheme.onSurface,
-                            )
-                        }
-                    },
-                )
-            },
-        ) { scaffoldPadding ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MiuixTheme.colorScheme.surface)
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .consumeWindowInsets(scaffoldPadding),
-                contentPadding = PaddingValues(
-                    start = 16.dp, end = 16.dp,
-                    top = scaffoldPadding.calculateTopPadding() + 8.dp,
-                    bottom = scaffoldPadding.calculateBottomPadding() + 28.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item {
-                    HeroCard(activity)
-                }
-
-                item { SmallTitle(text = "实时输入") }
-                item {
-                    Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(14.dp)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                text = "选择声音来源",
-                                style = MiuixTheme.textStyles.title4,
-                                color = MiuixTheme.colorScheme.onSurfaceContainer,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(
-                                    onClick = activity::startSystemAudio,
-                                    modifier = Modifier.weight(1f),
-                                ) { Text("系统音频") }
-                                Button(
-                                    onClick = activity::startMicrophone,
-                                    modifier = Modifier.weight(1f),
-                                ) { Text("麦克风") }
-                            }
-                            Text(
-                                text = if (activity.serviceRunning) {
-                                    "${if (activity.activeSource == Prefs.SOURCE_SYSTEM) "系统音频" else "麦克风"}正在送往马达"
-                                } else {
-                                    "系统音频需授权屏幕 / 音频捕获；麦克风需录音权限。"
-                                },
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                            if (activity.serviceRunning) {
-                                TextButton(
-                                    text = "停止输出",
-                                    onClick = activity::stopHaptics,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item { SmallTitle(text = "马达输出") }
-                item {
-                    Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
-                        if (activity.isK80U) {
-                            SwitchPreference(
-                                checked = activity.directPcmRoute,
-                                onCheckedChange = activity::setDirectPcmRoute,
-                                title = "0916C 原始 PCM 直通",
-                                summary = "系统音频可切换通路；K80U 麦克风始终直送 CS40L26 PCM。启动失败会明确报错，不会自动切回波形。",
-                            )
-                        } else {
-                            Text(
-                                text = "此设备未匹配 K80U / dali。0916C PCM 直通不会启用。",
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                    }
-                }
-
-                item { SmallTitle(text = "强度") }
-                item {
-                    Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
-                        SliderPreference(
-                            value = activity.gainPercent.toFloat(),
-                            onValueChange = activity::previewGain,
-                            onValueChangeFinished = activity::commitGain,
-                            valueRange = 10f..200f,
-                            title = "PCM 增益",
-                            summary = if (activity.isK80U && activity.directPcmRoute) {
-                                "写入马达前硬限幅至 ±8192 / 32767；建议先从低值开始。"
-                            } else {
-                                "兼容触觉输出增益。"
-                            },
-                            valueText = "${activity.gainPercent}%",
-                        )
-                    }
-                }
-
-                item { SmallTitle(text = "调校与外观") }
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().animateContentSize(folmeSpring(damping = 0.94f, response = 0.34f)),
-                        insideMargin = PaddingValues(0.dp),
-                    ) {
-                        ArrowPreference(
-                            title = if (advancedExpanded) "收起高级设置" else "展开高级设置",
-                            summary = "外观、回放与引擎自检",
-                            onClick = { advancedExpanded = !advancedExpanded },
-                        )
-                        AnimatedVisibility(
-                            visible = advancedExpanded,
-                            enter = expandVertically(folmeSpring(damping = 0.94f, response = 0.34f)) + fadeIn(folmeSpring(damping = 1f, response = 0.2f)),
-                            exit = shrinkVertically(folmeSpring(damping = 0.96f, response = 0.26f)) + fadeOut(folmeSpring(damping = 1f, response = 0.16f)),
-                        ) {
-                            Column {
-                                if (!activity.directPcmRoute) {
-                                    SwitchPreference(
-                                        checked = activity.replayAudio,
-                                        onCheckedChange = activity::setReplayAudio,
-                                        title = "回放捕获音频",
-                                        summary = "开启后可能听到延迟的第二路声音。",
-                                    )
-                                    SwitchPreference(
-                                        checked = activity.earpiece,
-                                        onCheckedChange = activity::setEarpiece,
-                                        title = "从听筒回放",
-                                        summary = "仅影响兼容回放通路。",
-                                    )
-                                } else {
-                                    BasicComponent(
-                                        title = "PCM 路径",
-                                        summary = "0916C 直通不经过扬声器回放控制。媒体音量设为 0 时，已验证的 PCM 路径仍可驱动马达；源应用必须允许系统捕获。",
-                                    )
-                                }
-
-                                OverlayDropdownPreference(
-                                    title = "外观模式",
-                                    items = listOf("跟随系统", "浅色", "深色"),
-                                    selectedIndex = activity.themeMode,
-                                    onSelectedIndexChange = activity::setThemeMode,
-                                )
-                                OverlayDropdownPreference(
-                                    title = "强调色",
-                                    items = accentPalettes.map { it.name },
-                                    selectedIndex = activity.accentPalette,
-                                    onSelectedIndexChange = activity::setAccentPalette,
-                                )
-
-                                if (activity.isK80U && activity.directPcmRoute) {
-                                    ArrowPreference(
-                                        title = activity.selfTestButtonText,
-                                        summary = activity.selfTestStatus,
-                                        onClick = activity::toggleSelfTest,
-                                    )
-                                    ArrowPreference(
-                                        title = activity.micTestButtonText,
-                                        summary = activity.micTestStatus,
-                                        onClick = activity::toggleMicLoopbackTest,
-                                    )
-                                }
-                                ArrowPreference(
-                                    title = "通知与后台运行设置",
-                                    onClick = activity::openNotificationSettings,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Text(
-                        text = if (activity.isK80U) {
-                            "KernelSU 仅在启动 0916C 直通时按需授权。系统不会自动静音扬声器，媒体音量可由你手动调节。"
-                        } else {
-                            "系统音频受 DRM / 源应用录音策略限制。通用兼容触觉不等同于原始歌曲 PCM。"
-                        },
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-            }
-            AboutBottomSheet(
-                show = showAbout,
-                onDismissRequest = { showAbout = false },
-            )
-            GainSafetyDialog(activity)
-        }
-    }
-}
-
-@Composable
-private fun HeroCard(activity: MainActivity) {
-    val peak = activity.inputPeak.coerceIn(0, 32767)
-    val level = (peak / 8192f).coerceIn(0f, 1f)
-    val statusLabel = when {
-        activity.serviceRunning -> "正在输出"
-        activity.statusText.contains("失败") || activity.statusText.contains("错误") -> "需要处理"
-        else -> "已就绪"
-    }
-    Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(18.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (activity.isK80U) "0916C · CS40L26" else "实时触觉引擎",
-                        style = MiuixTheme.textStyles.title3,
-                        color = MiuixTheme.colorScheme.onSurfaceContainer,
-                    )
-                    Text(
-                        text = if (activity.isK80U) "REDMI K80 Ultra · PCM 音频直达" else "系统音频 / 麦克风输入",
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(MiuixTheme.colorScheme.primaryContainer)
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                ) {
-                    Text(
-                        text = statusLabel,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-            }
-            Text(
-                text = "让声音直接驱动马达，而不是把歌曲压成振动波形。",
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            Text(
-                text = activity.statusText,
-                style = MiuixTheme.textStyles.footnote1,
-                color = if (statusLabel == "需要处理") MiuixTheme.colorScheme.error
-                else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text("输入电平", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                Text("$peak / 32767", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(CircleShape)
-                    .background(MiuixTheme.colorScheme.secondaryContainer),
-            ) {
-                if (level > 0f) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(level)
-                            .height(8.dp)
-                            .clip(CircleShape)
-                            .background(MiuixTheme.colorScheme.primary),
-                    )
-                }
-            }
-        }
-    }
-}

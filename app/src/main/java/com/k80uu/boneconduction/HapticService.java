@@ -22,6 +22,7 @@ public final class HapticService extends Service {
     public static final String ACTION_START_MIC = "com.k80uu.boneconduction.START_MIC";
     public static final String ACTION_STOP = "com.k80uu.boneconduction.STOP";
     public static final String ACTION_RELOAD = "com.k80uu.boneconduction.RELOAD";
+    public static final String ACTION_BUFFER = "com.k80uu.boneconduction.BUFFER";
     public static final String EXTRA_RESULT_CODE = "projection_result_code";
     public static final String EXTRA_RESULT_DATA = "projection_result_data";
 
@@ -126,6 +127,9 @@ public final class HapticService extends Service {
                 stopEverything(true);
                 publicStatus = "录屏授权无效";
             }
+        } else if (ACTION_BUFFER.equals(action) && running) {
+            if(directPcmActive&&engine!=null)engine.updateNativeBuffer(prefs.pcmBufferConfig());
+            updateStatus();
         } else if (ACTION_RELOAD.equals(action) && running) {
             boolean wantsPcm = K80UDevice.isTarget()
                     && (prefs.directPcmRoute() || activeSource == Prefs.SOURCE_MIC);
@@ -192,7 +196,7 @@ public final class HapticService extends Service {
                 && (prefs.directPcmRoute() || source == Prefs.SOURCE_MIC);
         if (prefs.earpiece() && !directPcmActive) router.startEarpiece();
         CaptureOutput output = directPcmActive
-                ? new PcmRouteSink(this, prefs.gainPercent())
+                ? new PcmProcessingOutput(new PcmRouteSink(this, runtimeParameters()))
                 : new HapticOggSink(this, prefs, source);
         engine = new CaptureEngine(this, source, projection, output);
         if (!engine.start()) {
@@ -213,7 +217,7 @@ public final class HapticService extends Service {
             engine.stop();
             releaseConfirmed = engine.isReleased();
             releaseStatus = engine.releaseStatus();
-            if (!releaseConfirmed) publicStatus = "PCM 释放未确认：" + engine.statusLine();
+            if (!releaseConfirmed) publicStatus = "尚未确认振动输出已停止，请先不要再次启动：" + engine.statusLine();
             else engine = null;
         }
         router.restore();
@@ -354,5 +358,17 @@ public final class HapticService extends Service {
 
     public static void reload(Context context) {
         if (alive) context.startService(new Intent(context, HapticService.class).setAction(ACTION_RELOAD));
+    }
+    public static void updateBuffer(Context context) {
+        if(alive)context.startService(new Intent(context,HapticService.class).setAction(ACTION_BUFFER));
+    }
+
+    private DspParameters runtimeParameters() {
+        DspParameters p=prefs.dspParameters();ParameterStore.publish(p);return p;
+    }
+
+    public static boolean applyParameters(DspParameters p) {
+        // No intent, route restart or disk write for a slider draft.
+        return ParameterStore.publish(p);
     }
 }

@@ -10,4 +10,7 @@ interface CaptureOutput {
     void stop();
     default boolean isReleased() { return true; }
     default boolean updateGain(int gain) { return false; }
+    default boolean updateNativeBuffer(PcmBufferConfig config) { return false; }
+    default double syncOffsetMs() { return 0; }
+    default String releaseStatus() { return "路由已释放"; }
 }

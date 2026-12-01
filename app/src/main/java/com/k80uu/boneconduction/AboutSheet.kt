@@ -52,12 +52,13 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 
-private const val PROJECT_URL = "https://github.com/bbbomb0/BoneConductionMusic"
+private const val PROJECT_URL = "https://github.com/bbbomb0/SoundEngine"
 private const val ISSUES_URL = "$PROJECT_URL/issues"
 private const val MUIX_URL = "https://github.com/compose-miuix-ui/miuix"
 private const val A2HHOOK_URL = "https://github.com/bbbomb0/A2HHook"
 private const val AUTHOR_URL = "https://www.coolapk.com/u/21330825"
 private const val SUPPORTER_URL = "https://www.coolapk.com/u/12028269"
+private const val CONTRIBUTOR_URL = "https://www.coolapk.com/u/8369382"
 private const val GROUP_URL = "mqqapi://card/show_pslcard?src_type=internal&version=1&uin=778505328&card_type=group&source=qrcode"
 private val paymentNames = listOf("微信支付", "微信赞赏", "支付宝")
 private val paymentIcons = listOf(R.drawable.payment_wechat_pay, R.drawable.payment_wechat_reward, R.drawable.payment_alipay)
@@ -182,7 +183,7 @@ private fun AboutOverview(
 ) {
     val context = LocalContext.current
     val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
-    val version = packageInfo.versionName ?: "1.2.5"
+    val version = packageInfo.versionName ?: "1.3.0"
     val versionCode = packageInfo.longVersionCode
 
     LazyColumn(
@@ -314,6 +315,18 @@ private fun AboutOverview(
                     onClick = { onOpenLink(SUPPORTER_URL) },
                 )
                 ArrowPreference(
+                    title = "代码贡献者 · 本地主机",
+                    summary = "人声清晰 · PR #2 · 点击查看酷安主页",
+                    startAction = {
+                        Image(
+                            painter = painterResource(R.drawable.coolapk),
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 14.dp).size(26.dp),
+                        )
+                    },
+                    onClick = { onOpenLink(CONTRIBUTOR_URL) },
+                )
+                ArrowPreference(
                     title = "反馈问题",
                     summary = "提交复现步骤与应用状态",
                     onClick = { onOpenLink(ISSUES_URL) },
@@ -325,7 +338,7 @@ private fun AboutOverview(
                 )
                 ArrowPreference(
                     title = "版本记录",
-                    summary = "从 1.1.0 到 1.2.5 的关键变化",
+                    summary = "1.3.0 更新与历史版本",
                     onClick = { onOpenPage(AboutPage.History) },
                 )
                 ArrowPreference(
@@ -338,7 +351,7 @@ private fun AboutOverview(
 
         item {
             Text(
-                text = "为 REDMI K80 Ultra（dali / 25060RK16C）上的 0916C PCM 直通研究而构建。",
+                text = "为 REDMI K80 Ultra（dali / 25060RK16C）上的 0916C PCM 直通研究而构建",
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
@@ -451,28 +464,28 @@ private fun EngineDetails() {
             AboutInfoCard(
                 kicker = "01  ·  输入",
                 title = "把正在播放的音频送入 PCM",
-                body = "系统音频通过 Android MediaProjection / AudioPlaybackCapture 获取；麦克风通过录音权限输入。抖音在 K80U 上经系统授权捕获后观察到非零 PCM 输入。源应用仍须允许捕获；DRM、禁止录音策略或系统限制可能导致无输入。",
+                body = "系统音频通过 Android MediaProjection / AudioPlaybackCapture 获取；麦克风通过录音权限输入；抖音在 K80U 上经系统授权捕获后观察到非零 PCM 输入；源应用仍须允许捕获；DRM、禁止录音策略或系统限制可能导致无输入",
             )
         }
         item {
             AboutInfoCard(
                 kicker = "02  ·  输出",
                 title = "0916C 原始 PCM 直通",
-                body = "K80U 使用 CS40L26 的 PCM 路由，不将歌曲压成 VibrationEffect 波形。PCM 增益按用户设置写入；新设备默认 35%，升级保留用户已保存值。媒体音量控制扬声器，不决定 PCM 是否送入马达。",
+                body = "K80U 使用 CS40L26 的 PCM 路由，不将歌曲压成 VibrationEffect 波形；PCM 增益按用户设置写入；新设备默认 35%，升级保留用户已保存值；媒体音量控制扬声器，不决定 PCM 是否送入马达",
             )
         }
         item {
             AboutInfoCard(
                 kicker = "03  ·  路由边界",
                 title = "PCM 与 A2H 不能同时选",
-                body = "CS40L26 输出源为 PCM 或 A2H 二选一。本应用的歌曲直通使用 PCM；A2HHook 白名单仅对单独启用的原厂 A2H 路径生效，不是 PCM 的前置条件。切换前先停止当前引擎，避免把两条互斥路由混为一谈。",
+                body = "CS40L26 输出源为 PCM 或 A2H 二选一；本应用的歌曲直通使用 PCM；A2HHook 白名单仅对单独启用的原厂 A2H 路径生效，不是 PCM 的前置条件；切换前先停止当前引擎，避免把两条互斥路由混为一谈",
             )
         }
         item {
             AboutInfoCard(
                 kicker = "04  ·  适配",
                 title = "按机型识别，不猜路由",
-                body = "K80 Ultra 的公开/实机标识为 dali、型号 25060RK16C。只有命中目标机型时才启用本机 0916C 直通；其他 Android 设备使用系统可用的兼容触觉能力。遇到未知或冲突状态时应停止并报告，不盲写 mixer。",
+                body = "K80 Ultra 的公开/实机标识为 dali、型号 25060RK16C；只有命中目标机型时才启用本机 0916C 直通；其他 Android 设备使用系统可用的兼容触觉能力；遇到未知或冲突状态时应停止并报告，不盲写 mixer",
             )
         }
     }
@@ -481,8 +494,10 @@ private fun EngineDetails() {
 @Composable
 private fun VersionHistory() {
     val entries = listOf(
-        "1.2.5" to "0916C PCM 直通、66% 起的增益安全确认、无 Shizuku 引擎，以及原生 Miuix 控件和完整关于页。",
-        "1.1.0" to "建立 Android 音频 / 麦克风采集和 Miuix 设置界面，验证设备触觉兼容路径。",
+        "1.3.0 · 2026-12-01" to "真实 32 频带频谱与处理模式、人声清晰；音频同步与九档缓冲可调，默认 128×4；整理 Miuix 主题、页面动效与界面触感；改善连续切歌后的延迟追赶；加入 dali 停止协议验证，修复重复停止的释放误报",
+        "1.2.6 · 2026-12-01" to "完善 PCM 路由所有权、异常退出回收与停止确认；已验证的 dali ROM 通过原厂 STOP 消息与 ACK 交还 A2H 策略",
+        "1.2.5" to "0916C PCM 直通、66% 起的增益安全确认、无 Shizuku 引擎，以及原生 Miuix 控件和完整关于页",
+        "1.1.0" to "建立 Android 音频 / 麦克风采集和 Miuix 设置界面，验证设备触觉兼容路径",
     )
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface),
@@ -506,7 +521,7 @@ private fun LicenseDetails(onOpenLink: (String) -> Unit) {
             AboutInfoCard(
                 kicker = "开源许可",
                 title = "原创工程采用 GNU GPL v3.0",
-                body = "第三方库与预编译组件仍适用各自的许可证和版权声明。发布或再打包前请阅读仓库 LICENSE、NOTICE 与 THIRD_PARTY_NOTICES.md。",
+                body = "第三方库与预编译组件仍适用各自的许可证和版权声明；发布或再打包前请阅读仓库 LICENSE、NOTICE 与 THIRD_PARTY_NOTICES.md",
             )
         }
         item {
@@ -539,7 +554,7 @@ private fun LicenseDetails(onOpenLink: (String) -> Unit) {
         }
         item {
             Text(
-                text = "关于页的分组、弹层与子页交互参考 A2HHook Lite；组件与色彩使用本项目依赖的 Miuix 语义体系。",
+                text = "关于页的分组、弹层与子页交互参考 A2HHook Lite；组件与色彩使用本项目依赖的 Miuix 语义体系",
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 4.dp),

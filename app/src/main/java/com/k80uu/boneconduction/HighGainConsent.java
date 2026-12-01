@@ -12,7 +12,7 @@ public final class HighGainConsent {
     private int taps;
 
     public static boolean isGainAllowed(int gain) {
-        return gain < THRESHOLD_PERCENT || approvedGain == gain;
+        return gain >= 10 && gain <= 200 && (gain < THRESHOLD_PERCENT || approvedGain == gain);
     }
 
     public static void revokeAll() { approvedGain = 0; }
