@@ -1,0 +1,51 @@
+{
+  "version": "1.3.5",
+  "version_code": 16,
+  "application_id": "io.github.bbbomb0.soundengine",
+  "capture": "PixelCopy actual Activity window; real PCM playback; no SystemUI",
+  "preferences_unchanged": true,
+  "files": [
+    {
+      "file": "assets/screenshots/v1.3.5/about.png",
+      "sha256": "aa6ca123bed7112882ee26b494b22794a5f06cdc80fe0edda42ded14155eb0cf",
+      "bytes": 292942,
+      "captured_apk_sha256": "43537ae5de5a44d89cebd67e736848cf0e304f01471fe61719f6633368893456"
+    },
+    {
+      "file": "assets/screenshots/v1.3.5/contributors.png",
+      "sha256": "aa6ca123bed7112882ee26b494b22794a5f06cdc80fe0edda42ded14155eb0cf",
+      "bytes": 292942,
+      "captured_apk_sha256": "43537ae5de5a44d89cebd67e736848cf0e304f01471fe61719f6633368893456"
+    },
+    {
+      "file": "assets/screenshots/v1.3.5/history.png",
+      "sha256": "3d2696b0e70c5b6abae52c1c172ae4dc170fa4a8eeaefac4727ec7a612696074",
+      "bytes": 564897,
+      "captured_apk_sha256": "43537ae5de5a44d89cebd67e736848cf0e304f01471fe61719f6633368893456"
+    },
+    {
+      "file": "assets/screenshots/v1.3.5/playback-running.png",
+      "sha256": "503a0bf173a55caba00af58f9405cc9dbe3c7a73b2783512fa377c0a011c235e",
+      "bytes": 277643,
+      "captured_apk_sha256": "43537ae5de5a44d89cebd67e736848cf0e304f01471fe61719f6633368893456"
+    },
+    {
+      "file": "assets/screenshots/v1.3.5/playback.png",
+      "sha256": "d6077ce475fb13d3d7cbe907079182440cab298e2cc270a367f8953c3aa59647",
+      "bytes": 277865,
+      "captured_apk_sha256": "43537ae5de5a44d89cebd67e736848cf0e304f01471fe61719f6633368893456"
+    },
+    {
+      "file": "assets/screenshots/v1.3.5/settings.png",
+      "sha256": "809afafa1adbe9fe506ec984a2597cbf52dad1cef774886017fa099f89494cfb",
+      "bytes": 284658,
+      "captured_apk_sha256": "43537ae5de5a44d89cebd67e736848cf0e304f01471fe61719f6633368893456"
+    },
+    {
+      "file": "assets/screenshots/v1.3.5/tuning.png",
+      "sha256": "0c0247f205e00df1d0f771096fa6f9d43bd43e3f3ec393464a76d082aaade6ed",
+      "bytes": 470944,
+      "captured_apk_sha256": "43537ae5de5a44d89cebd67e736848cf0e304f01471fe61719f6633368893456"
+    }
+  ]
+}

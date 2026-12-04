@@ -79,19 +79,19 @@ APK 沿用 **1.3.0 相同的 Debug 测试签名与应用包名 `io.github.bbbomb
 沿用“共振结”图标、原生蓝与浅色 / OLED 深色主题。常用设置先说明作用，专业参数放在展开项与运行详情；展开收起不会替你切换开关。PCM、自检或释放未完成时，界面触感会让出同一马达，避免操作反馈干扰音乐输出
 
 <p align="center">
-  <img src="assets/screenshots/v1.3.0/playback-running.png" alt="1.3.0 系统音频 PCM 正在输出，显示实时频谱" width="30%" />
-  <img src="assets/screenshots/v1.3.0/tuning.png" alt="1.3.0 声音调校" width="30%" />
-  <img src="assets/screenshots/v1.3.0/settings.png" alt="1.3.0 外观与界面触感设置" width="30%" />
+  <img src="assets/screenshots/v1.3.5/playback-running.png" alt="1.3.5 系统音频 PCM 正在输出，显示实时频谱" width="30%" />
+  <img src="assets/screenshots/v1.3.5/tuning.png" alt="1.3.5 声音调校，默认 0916C 均衡参考方案" width="30%" />
+  <img src="assets/screenshots/v1.3.5/settings.png" alt="1.3.5 外观与界面触感设置" width="30%" />
 </p>
 
-以上为 **1.3.0 / build15** 的真机界面，跟随设备字体；首图为系统音频 PCM 正在输出时的实时频谱
+以上为 **1.3.5 / build16** 的真机界面，跟随设备字体；首图为系统音频 PCM 正在输出时的实时频谱
 
 <details>
 <summary>关于、贡献者与版本记录</summary>
 
 <p align="center">
-  <img src="assets/screenshots/v1.3.0/contributors.png" alt="1.3.0 关于页、版本标识及代码贡献者本地主机的 PR #2 署名" width="40%" />
-  <img src="assets/screenshots/v1.3.0/history.png" alt="App 内已同步更新的 1.3.0 和 1.2.6 版本记录" width="40%" />
+  <img src="assets/screenshots/v1.3.5/contributors.png" alt="1.3.5 关于页、v1.3.5 · 16 版本标识及代码贡献者本地主机的 PR #2 署名" width="40%" />
+  <img src="assets/screenshots/v1.3.5/history.png" alt="App 内已同步更新的 1.3.5、1.3.0 和 1.2.6 版本记录" width="40%" />
 </p>
 
 </details>

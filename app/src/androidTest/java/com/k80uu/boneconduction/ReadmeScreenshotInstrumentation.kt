@@ -51,8 +51,8 @@ class ReadmeScreenshotInstrumentation : Instrumentation() {
             check(latch.await(20, TimeUnit.SECONDS)) { "MainActivity resume timeout" }
             app.unregisterActivityLifecycleCallbacks(callbacks)
             val activity = checkNotNull(current.get())
-            check(activity.packageManager.getPackageInfo(activity.packageName, 0).versionName == "1.3.0")
-            val folder = File(targetContext.getExternalFilesDir(null), "readme-1.3.0").apply { mkdirs() }
+            check(activity.packageManager.getPackageInfo(activity.packageName, 0).versionName == "1.3.5")
+            val folder = File(targetContext.getExternalFilesDir(null), "readme-1.3.5").apply { mkdirs() }
             fun nodes(): List<AccessibilityNodeInfo> {
                 val all = mutableListOf<AccessibilityNodeInfo>()
                 fun visit(node: AccessibilityNodeInfo?) {
@@ -93,7 +93,7 @@ class ReadmeScreenshotInstrumentation : Instrumentation() {
             if (supporterOnly) {
                 check(tap("关于声动引擎")); capture("about")
                 var supporter = nodes().any { it.text?.toString() == "代码贡献者 · 本地主机" }
-                repeat(4) {
+                repeat(6) {
                     if (!supporter) {
                         nodes().filter { it.isScrollable }.lastOrNull()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
                         Thread.sleep(700)
@@ -103,14 +103,15 @@ class ReadmeScreenshotInstrumentation : Instrumentation() {
                 check(supporter) { "Code contributor row missing" }
                 capture("contributors")
                 var opened = tap("版本记录")
-                repeat(4) {
+                repeat(6) {
                     if (!opened) {
                         nodes().filter { it.isScrollable }.lastOrNull()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
                         Thread.sleep(700); opened = tap("版本记录")
                     }
                 }
                 check(opened)
-                check(nodes().any { it.text?.contains("1.3.0 · 2026-12-01") == true })
+                check(nodes().any { it.text?.contains("1.3.5 · 2026-12-04") == true }) { "Missing 1.3.5 release history" }
+                check(nodes().any { it.text?.contains("1.3.0 · 2026-12-01") == true }) { "Missing 1.3.0 release history" }
                 capture("history")
                 result.putString("contributor", "Code contributor and PR #2 visible; original attribution retained")
                 finish(Activity.RESULT_OK, result)
@@ -139,13 +140,14 @@ class ReadmeScreenshotInstrumentation : Instrumentation() {
             check(tap("设置")); capture("settings")
             check(tap("关于声动引擎")); capture("about")
             var opened = tap("版本记录")
-            repeat(4) {
+            repeat(6) {
                 if (!opened) {
                     nodes().filter { it.isScrollable }.lastOrNull()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
                     Thread.sleep(700); opened = tap("版本记录")
                 }
             }
             check(opened) { "Version history entry not visible" }
+            check(nodes().any { it.text?.contains("1.3.5 · 2026-12-04") == true }) { "Missing 1.3.5 release history" }
             check(nodes().any { it.text?.contains("1.3.0 · 2026-12-01") == true }) { "Missing 1.3.0 release history" }
             capture("history")
             result.putString("path", folder.absolutePath)
