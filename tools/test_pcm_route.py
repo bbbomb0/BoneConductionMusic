@@ -28,7 +28,7 @@ parser.add_argument('--label', default='MODIFIED')
 args = parser.parse_args()
 root('mkdir -p ' + D + '; chmod 777 ' + D + '; rm -f ' + D + '/supervisor/cancel-fixture-*')
 s = (args.repo / 'app/src/main/assets/pcm_route.sh').read_text(encoding='utf-8')
-s = s.replace('TINYMIX=/system/bin/tinymix', 'TINYMIX=' + D + '/tinymix')
+s = s.replace('TINYMIX=/system_ext/bin/tinymix', 'TINYMIX=' + D + '/tinymix')
 s = s.replace('ROOT=/data/adb/soundengine', 'ROOT=' + D + '/supervisor')
 (HERE / 'fixture-route.sh').write_text(s, encoding='utf-8', newline='\n')
 mock = r'''#!/system/bin/sh

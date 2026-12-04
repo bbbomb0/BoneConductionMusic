@@ -1,84 +1,39 @@
 package com.k80uu.boneconduction
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color as PlatformColor
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.app.ActivityManager
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.provider.Settings
-import android.graphics.Color as PlatformColor
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.view.WindowCompat
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.anim.folmeSpring
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SliderPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
-import androidx.compose.ui.res.painterResource
 
 class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_AUTO_START = "auto_start"
+        private val EMPTY_WAVE = ImmutableWave(DoubleArray(64))
+        private const val TELEMETRY_INTERVAL_EXPANDED_MS = 1_000L
+        private const val TELEMETRY_INTERVAL_COLLAPSED_MS = 2_000L
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -96,10 +51,28 @@ class MainActivity : ComponentActivity() {
             toast("未授予系统音频捕获权限")
         }
     }
-    private val refreshTask = object : Runnable {
+
+    // Coalesce service snapshot pushes onto a single reused Runnable (zero per-tick lambda allocs).
+    private val pendingSnapshot = AtomicReference<HapticService.Snapshot?>()
+    private val snapshotPosted = AtomicBoolean(false)
+    private val applyPendingSnapshot = Runnable {
+        snapshotPosted.set(false)
+        pendingSnapshot.getAndSet(null)?.let { applyServiceSnapshot(it) }
+    }
+    private val serviceListener = HapticService.StateListener { snap ->
+        pendingSnapshot.set(snap)
+        if (snapshotPosted.compareAndSet(false, true)) {
+            handler.post(applyPendingSnapshot)
+        }
+    }
+
+    // Sole periodic telemetry owner (no double 1 Hz polling with serviceListener).
+    // Runs ONLY while resumed in foreground and engine is running or diagnostics is expanded.
+    private val telemetryTick = object : Runnable {
         override fun run() {
-            refreshStatus()
-            handler.postDelayed(this, 1_500L)
+            if (!isResumedUi || (!serviceRunning && !diagnosticsExpanded)) return
+            refreshTelemetry()
+            scheduleTelemetryTick()
         }
     }
     private val selfTestRefresh = object : Runnable {
@@ -111,6 +84,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 testEngine = null
                 selfTestButtonText = "低电平单音自检"
+                syncPcmTestRunning()
             }
         }
     }
@@ -123,21 +97,14 @@ class MainActivity : ComponentActivity() {
             } else {
                 micLoopbackEngine = null
                 micTestButtonText = "麦克风 → 0916C 联测音"
+                syncPcmTestRunning()
             }
         }
     }
 
     private lateinit var prefs: Prefs
-    internal var dspParameters by mutableStateOf(DspParameters.original(35))
-        private set
-    internal var diagnosticsText by mutableStateOf("尚无本次 PCM 数字采样")
-        private set
-    internal var pcmBufferIndex by mutableIntStateOf(PcmBufferConfig.DEFAULT_INDEX)
-        private set
-    internal var pcmBufferStatus by mutableStateOf("下次启动使用 128×4")
-        private set
-    internal var outputWave by mutableStateOf(DoubleArray(64))
-        private set
+    private var isResumedUi = false
+    private var diagnosticsExpanded = false
     private var exportPayload = ""
     private val diagnosticsLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) Thread({
@@ -149,15 +116,10 @@ class MainActivity : ComponentActivity() {
     private var testEngine: PcmSelfTestEngine? = null
     private var micLoopbackEngine: MicLoopbackTestEngine? = null
     private var uiFeedbackBlockedUntil = 0L
+
     private enum class GainAction { Commit, SystemAudio, Microphone, SelfTest, MicTest }
     private val gainConsent = HighGainConsent()
     private var gainAction = GainAction.Commit
-    internal var gainWarningVisible by mutableStateOf(false)
-        private set
-    internal var gainWarningSeconds by mutableIntStateOf(30)
-        private set
-    internal var safetyExiting by mutableStateOf(false)
-        private set
     private val gainWarningTick = object : Runnable {
         override fun run() {
             if (!gainWarningVisible || safetyExiting) return
@@ -167,13 +129,39 @@ class MainActivity : ComponentActivity() {
     }
 
     internal val isK80U: Boolean get() = K80UDevice.isTarget()
-    internal var statusText by mutableStateOf("正在检查引擎…")
+    internal var dspParameters by mutableStateOf(DspParameters.original(35))
+        private set
+    internal var diagnosticsText by mutableStateOf("尚无本次 PCM 数字采样")
+        private set
+    private var diagnosticsStatusText by mutableStateOf("正在检查引擎…")
+    private var playbackAttentionText by mutableStateOf("")
+    internal var pcmBufferIndex by mutableIntStateOf(PcmBufferConfig.DEFAULT_INDEX)
+        private set
+    internal var pcmBufferStatus by mutableStateOf("下次启动使用 128×4")
+        private set
+    internal var xrunWarning by mutableStateOf<String?>(null)
+        private set
+    private var lastXrunCount = -1L
+    private var lastXrunNanos = 0L
+    internal var outputWave by mutableStateOf(EMPTY_WAVE)
+        private set
+    internal var gainWarningVisible by mutableStateOf(false)
+        private set
+    internal var gainWarningSeconds by mutableIntStateOf(30)
+        private set
+    internal var safetyExiting by mutableStateOf(false)
+        private set
+    @Volatile
+    internal var statusText: String = "正在检查引擎…"
         private set
     internal var serviceRunning by mutableStateOf(false)
         private set
+    internal var servicePhase by mutableStateOf(HapticService.Phase.IDLE)
+        private set
     internal var activeSource by mutableIntStateOf(Prefs.SOURCE_SYSTEM)
         private set
-    internal var inputPeak by mutableIntStateOf(0)
+    @Volatile
+    internal var inputPeak: Int = 0
         private set
     internal var directPcmRoute by mutableStateOf(false)
         private set
@@ -197,17 +185,86 @@ class MainActivity : ComponentActivity() {
         private set
     internal var micTestButtonText by mutableStateOf("麦克风 → 0916C 联测音")
         private set
+    private var isPcmTestRunningState by mutableStateOf(false)
     internal val isPcmTestRunning: Boolean
         get() = testEngine?.isRunning == true || micLoopbackEngine?.isRunning == true
     internal var micTestStatus by mutableStateOf("会短暂播放低音量 2.5 kHz 检查音，经麦克风送入马达；请先停止实时引擎")
         private set
 
+    // Stable sub-state readers keep changing telemetry/countdown strings out of root setContent.
+    private val pcmBufferStatusProvider: () -> String = { pcmBufferStatus }
+    private val selfTestProvider: () -> SelfTestUiState = {
+        SelfTestUiState(
+            selfTestButtonText = selfTestButtonText,
+            selfTestStatus = selfTestStatus,
+            micTestButtonText = micTestButtonText,
+            micTestStatus = micTestStatus,
+            isPcmTestRunning = isPcmTestRunningState,
+        )
+    }
+    private val diagnosticsProvider: () -> DiagnosticsUiState = {
+        DiagnosticsUiState(
+            statusText = diagnosticsStatusText,
+            diagnosticsText = diagnosticsText,
+            outputWave = outputWave,
+        )
+    }
+    private val gainWarningProvider: () -> GainWarningUiState = {
+        GainWarningUiState(
+            visible = gainWarningVisible,
+            gainPercent = gainPercent,
+            secondsRemaining = gainWarningSeconds,
+            safetyExiting = safetyExiting,
+        )
+    }
+
+    private val actions: EngineActions by lazy(LazyThreadSafetyMode.NONE) {
+        EngineActions(
+            startSystemAudio = ::startSystemAudio,
+            startMicrophone = ::startMicrophone,
+            stopHaptics = ::stopHaptics,
+            previewGain = ::previewGain,
+            commitGain = ::commitGain,
+            acceptHighGainTap = ::acceptHighGainTap,
+            rejectHighGainAndExit = ::rejectHighGainAndExit,
+            setDirectPcmRoute = ::setDirectPcmRoute,
+            setPcmBuffer = ::setPcmBuffer,
+            setReplayAudio = ::setReplayAudio,
+            setEarpiece = ::setEarpiece,
+            setThemeMode = ::setThemeMode,
+            setAccentPalette = ::setAccentPalette,
+            setReducedMotion = ::setReducedMotion,
+            setUiHaptics = ::setUiHaptics,
+            uiHapticsAllowed = ::uiHapticsAllowed,
+            toggleSelfTest = ::toggleSelfTest,
+            toggleMicLoopbackTest = ::toggleMicLoopbackTest,
+            openNotificationSettings = ::openNotificationSettings,
+            updateDsp = ::updateDsp,
+            saveDsp = ::saveDsp,
+            resetModeDsp = ::resetModeDsp,
+            clearPersonalSettings = ::clearPersonalSettings,
+            exportDiagnostics = ::exportDiagnostics,
+            onDiagnosticsExpandedChanged = ::onDiagnosticsExpandedChanged,
+            applyHifiPreset = ::applyHifiPreset,
+            setSafeGain = ::setSafeGain,
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         pcmBufferIndex = prefs.pcmBufferConfig().index
+        pcmBufferStatus = "下次启动使用 ${PcmBufferConfig.at(pcmBufferIndex).label()}"
         gainPercent = prefs.gainPercent()
-        dspParameters = prefs.dspParameters()
+        val loadedDsp = prefs.dspParameters()
+        val sanitizedDsp = sanitizeGainConsent(loadedDsp)
+        dspParameters = sanitizedDsp
+        // Clean up any stale safe-range highGainConsent flag persisted by an older build.
+        if (loadedDsp.highGainConsent && !sanitizedDsp.highGainConsent &&
+            gainPercent < HighGainConsent.THRESHOLD_PERCENT
+        ) {
+            prefs.setDspParameters(sanitizedDsp)
+        }
         HapticService.applyParameters(dspParameters)
         directPcmRoute = prefs.directPcmRoute()
         replayAudio = prefs.replayAudio()
@@ -216,9 +273,48 @@ class MainActivity : ComponentActivity() {
         accentPalette = prefs.accentPalette()
         reducedMotion = prefs.reducedMotion()
         uiHapticsEnabled = prefs.uiHaptics()
-        enableEdgeToEdge()
         updateSystemBarAppearance()
-        setContent { BoneConductionApp(this) }
+        setContent {
+            BoneConductionApp(
+                playback = PlaybackUiState(
+                    statusText = playbackAttentionText,
+                    serviceRunning = serviceRunning,
+                    phase = servicePhase,
+                    activeSource = activeSource,
+                    directPcmRoute = directPcmRoute,
+                    isK80U = isK80U,
+                    safetyExiting = safetyExiting,
+                    reducedMotion = reducedMotion,
+                    xrunWarning = xrunWarning,
+                ),
+                appearance = AppearanceUiState(
+                    themeMode = themeMode,
+                    accentPalette = accentPalette,
+                    reducedMotion = reducedMotion,
+                    uiHapticsEnabled = uiHapticsEnabled,
+                ),
+                outputRoute = OutputRouteUiState(
+                    isK80U = isK80U,
+                    serviceRunning = serviceRunning,
+                    isTransitioning = servicePhase == HapticService.Phase.STARTING || servicePhase == HapticService.Phase.STOPPING,
+                    directPcmRoute = directPcmRoute,
+                    pcmBufferIndex = pcmBufferIndex,
+                    pcmBufferStatus = "",
+                    replayAudio = replayAudio,
+                    earpiece = earpiece,
+                    safetyExiting = safetyExiting,
+                ),
+                isPcmTestRunning = isPcmTestRunningState,
+                gainWarningVisible = gainWarningVisible,
+                pcmBufferStatusProvider = pcmBufferStatusProvider,
+                selfTestProvider = selfTestProvider,
+                diagnosticsProvider = diagnosticsProvider,
+                gainWarningProvider = gainWarningProvider,
+                dspParameters = dspParameters,
+                gainPercent = gainPercent,
+                actions = actions,
+            )
+        }
         if (savedInstanceState?.getBoolean("gain_warning_visible") == true) {
             gainConsent.restore(
                 savedInstanceState.getInt("gain_warning_gain"),
@@ -244,25 +340,46 @@ class MainActivity : ComponentActivity() {
 
     internal fun startSystemAudio() = beginStart(Prefs.SOURCE_SYSTEM)
     internal fun startMicrophone() = beginStart(Prefs.SOURCE_MIC)
+
     internal fun stopHaptics() {
+        if (servicePhase == HapticService.Phase.STOPPING) return
         uiFeedbackBlockedUntil = SystemClock.uptimeMillis() + 2_000L
+        servicePhase = HapticService.Phase.STOPPING
         HapticService.stop(this)
     }
 
     internal fun previewGain(value: Float) {
-        gainPercent = value.roundToInt().coerceIn(10, 200)
+        val next = value.roundToInt().coerceIn(10, 200)
+        if (next == gainPercent) return
+        gainPercent = next
         // Unconfirmed high gain stays a UI draft; it never reaches a running sink.
         if (HighGainConsent.isGainAllowed(gainPercent) && !gainWarningVisible) {
-            val p = dspParameters.buildUpon().gain(gainPercent).build()
+            val p = dspParameters.buildUpon()
+                .gain(gainPercent)
+                .highGainConsent(hasActiveHighGainConsent(gainPercent))
+                .build()
             if (HapticService.applyParameters(p)) dspParameters = p
         }
+    }
+
+    internal fun setSafeGain(target: Int) {
+        if (safetyExiting || gainWarningVisible) return
+        val safe = target.coerceIn(10, HighGainConsent.THRESHOLD_PERCENT - 1)
+        HighGainConsent.revokeAll()
+        gainPercent = safe
+        prefs.setGainPercent(safe)
+        updateDsp(applySafeGainCommit(dspParameters, safe), persist = true)
+        HapticService.reload(this)
     }
 
     internal fun commitGain() {
         if (safetyExiting || gainWarningVisible) return
         if (requireHighGainConsent(GainAction.Commit, force = true)) return
+        // Reaching here guarantees gainPercent < HighGainConsent.THRESHOLD_PERCENT (safe range).
+        // Never grant or persist highGainConsent, and never promote schema=1 configs to schema=2.
+        HighGainConsent.revokeAll()
         prefs.setGainPercent(gainPercent)
-        updateDsp(dspParameters.buildUpon().gain(gainPercent).build(), persist = true)
+        updateDsp(applySafeGainCommit(dspParameters, gainPercent), persist = true)
         HapticService.reload(this)
     }
 
@@ -297,7 +414,8 @@ class MainActivity : ComponentActivity() {
         val action = gainAction
         gainPercent = gainConsent.gain()
         prefs.setGainPercent(gainPercent)
-        updateDsp(dspParameters.buildUpon().gain(gainPercent).build(), persist = true)
+        val consented = hasActiveHighGainConsent(gainPercent)
+        updateDsp(dspParameters.buildUpon().gain(gainPercent).highGainConsent(consented).build(), persist = true)
         gainWarningVisible = false
         handler.removeCallbacks(gainWarningTick)
         gainConsent.cancel()
@@ -316,9 +434,13 @@ class MainActivity : ComponentActivity() {
         safetyExiting = true
         HighGainConsent.revokeAll()
         gainConsent.cancel()
+        if (dspParameters.highGainConsent) {
+            dspParameters = dspParameters.buildUpon().highGainConsent(false).build()
+        }
         handler.removeCallbacksAndMessages(null)
         testEngine?.stop()
         micLoopbackEngine?.stop()
+        syncPcmTestRunning()
         HapticService.stopForSafetyExit()
         getSystemService(ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() }
         finishAndRemoveTask()
@@ -343,6 +465,7 @@ class MainActivity : ComponentActivity() {
         HapticService.reload(this)
         if (!value) toast("已切换到通用兼容触觉；K80U歌曲直通请保持此开关开启")
     }
+
     internal fun setPcmBuffer(index: Int) {
         val config = PcmBufferConfig.at(index)
         prefs.setPcmBufferConfig(index)
@@ -366,7 +489,7 @@ class MainActivity : ComponentActivity() {
     internal fun setReducedMotion(value: Boolean) { reducedMotion = value; prefs.setReducedMotion(value) }
     internal fun setUiHaptics(value: Boolean) { uiHapticsEnabled = value; prefs.setUiHaptics(value) }
 
-    // Read at feedback time, not just at a 1.5-second UI status refresh.
+    // Read at feedback time, not just at a periodic UI status refresh.
     internal fun uiHapticsAllowed(): Boolean = uiHapticsEnabled && !reducedMotion && !safetyExiting &&
         !gainWarningVisible && !HapticService.isAlive() && !HapticService.isRunning() &&
         testEngine == null && micLoopbackEngine == null && SystemClock.uptimeMillis() >= uiFeedbackBlockedUntil &&
@@ -391,6 +514,7 @@ class MainActivity : ComponentActivity() {
             selfTestStatus = current.result()
             testEngine = null
             selfTestButtonText = "低电平单音自检"
+            syncPcmTestRunning()
             return
         }
         if (requireHighGainConsent(GainAction.SelfTest)) return
@@ -406,10 +530,12 @@ class MainActivity : ComponentActivity() {
         testEngine = next
         if (next.start()) {
             selfTestButtonText = "停止单音自检"
+            syncPcmTestRunning()
             handler.post(selfTestRefresh)
         } else {
             selfTestStatus = next.result()
             testEngine = null
+            syncPcmTestRunning()
         }
     }
 
@@ -422,6 +548,7 @@ class MainActivity : ComponentActivity() {
             micTestStatus = current.result()
             micLoopbackEngine = null
             micTestButtonText = "麦克风 → 0916C 联测音"
+            syncPcmTestRunning()
             return
         }
         if (!isK80U || !directPcmRoute) {
@@ -436,11 +563,18 @@ class MainActivity : ComponentActivity() {
         micLoopbackEngine = next
         if (next.start()) {
             micTestButtonText = "停止麦克风联测"
+            syncPcmTestRunning()
             handler.post(micTestRefresh)
         } else {
             micTestStatus = next.result()
             micLoopbackEngine = null
+            syncPcmTestRunning()
         }
+    }
+
+    private fun syncPcmTestRunning() {
+        val active = isPcmTestRunning
+        if (isPcmTestRunningState != active) isPcmTestRunningState = active
     }
 
     internal fun openNotificationSettings() {
@@ -451,9 +585,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun beginStart(source: Int) {
+        if (servicePhase == HapticService.Phase.STARTING || servicePhase == HapticService.Phase.STOPPING) return
         if (requireHighGainConsent(if (source == Prefs.SOURCE_MIC) GainAction.Microphone else GainAction.SystemAudio)) return
         pendingSource = source
-        val permissions = ArrayList<String>()
+        val permissions = ArrayList<String>(2)
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             permissions.add(Manifest.permission.RECORD_AUDIO)
         }
@@ -468,6 +603,7 @@ class MainActivity : ComponentActivity() {
     private fun continueStart() {
         uiFeedbackBlockedUntil = SystemClock.uptimeMillis() + 2_000L
         if (pendingSource == Prefs.SOURCE_MIC) {
+            servicePhase = HapticService.Phase.STARTING
             HapticService.startMicrophone(this)
         } else {
             val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -475,29 +611,130 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun refreshStatus() {
-        serviceRunning = HapticService.isRunning()
-        activeSource = HapticService.activeSource()
-        inputPeak = HapticService.inputPeak()
-        diagnosticsText = EngineDiagnostics.summary()
-        pcmBufferStatus = if (serviceRunning) EngineDiagnostics.bufferStatus() else "下次启动使用 ${PcmBufferConfig.at(pcmBufferIndex).label()}"
-        EngineDiagnostics.latest()?.let { outputWave = it.waveform() }
-        val micUsesPcm = isK80U && serviceRunning && activeSource == Prefs.SOURCE_MIC
+    private fun scheduleTelemetryTick() {
+        handler.removeCallbacks(telemetryTick)
+        if (isResumedUi && (serviceRunning || diagnosticsExpanded)) {
+            val interval = if (diagnosticsExpanded) TELEMETRY_INTERVAL_EXPANDED_MS else TELEMETRY_INTERVAL_COLLAPSED_MS
+            handler.postDelayed(telemetryTick, interval)
+        }
+    }
+
+    private fun applyServiceSnapshot(snap: HapticService.Snapshot) {
+        val wasRunning = serviceRunning
+        if (serviceRunning != snap.running) serviceRunning = snap.running
+        if (servicePhase != snap.phase) servicePhase = snap.phase
+        if (activeSource != snap.activeSource) activeSource = snap.activeSource
+        inputPeak = snap.inputPeak
+        val micUsesPcm = isK80U && snap.running && snap.activeSource == Prefs.SOURCE_MIC
         val outputPath = if (isK80U && (directPcmRoute || micUsesPcm)) "输出：0916C PCM 直通" else "输出：Android 兼容触觉"
-        statusText = HapticService.status() + "\n" + outputPath
+        val nextStatus = snap.status + "\n" + outputPath
+        statusText = nextStatus
+        if (diagnosticsExpanded && diagnosticsStatusText != nextStatus) {
+            diagnosticsStatusText = nextStatus
+        }
+        val nextAttention = if (isAttentionStatus(nextStatus)) nextStatus else ""
+        if (playbackAttentionText != nextAttention) {
+            playbackAttentionText = nextAttention
+        }
+        val nextBufferStatus = if (snap.running) {
+            EngineDiagnostics.bufferStatus()
+        } else {
+            "下次启动使用 ${PcmBufferConfig.at(pcmBufferIndex).label()}"
+        }
+        if (pcmBufferStatus != nextBufferStatus) {
+            pcmBufferStatus = nextBufferStatus
+        }
+        if (!snap.running) {
+            if (xrunWarning != null) xrunWarning = null
+            lastXrunCount = -1L
+            lastXrunNanos = 0L
+            if (wasRunning) scheduleTelemetryTick()
+        } else if (isResumedUi && !wasRunning) {
+            refreshTelemetry()
+            scheduleTelemetryTick()
+        }
+    }
+
+    private fun refreshTelemetry() {
+        val snap = if (diagnosticsExpanded || serviceRunning) EngineDiagnostics.latest() else null
+        if (diagnosticsExpanded) {
+            val nextSummary = EngineDiagnostics.summary()
+            if (diagnosticsText != nextSummary) diagnosticsText = nextSummary
+            if (snap != null) outputWave = ImmutableWave(snap.waveform())
+        }
+        if (serviceRunning) {
+            val nextBuf = EngineDiagnostics.bufferStatus()
+            if (pcmBufferStatus != nextBuf) pcmBufferStatus = nextBuf
+            if (snap != null && snap.nativeRecoveredXruns >= 0) {
+                val now = System.nanoTime()
+                if (lastXrunCount >= 0 && snap.nativeRecoveredXruns >= lastXrunCount && now > lastXrunNanos) {
+                    val dtSec = (now - lastXrunNanos) / 1_000_000_000.0
+                    if (dtSec >= 0.8) {
+                        val rate = (snap.nativeRecoveredXruns - lastXrunCount) / dtSec
+                        val nextWarning = if (rate >= 5.0) {
+                            String.format(
+                                Locale.ROOT,
+                                "检测到高频欠载（约 %.0f 次/秒），会造成明显破音；建议切换 128×4 或 256×3 缓冲",
+                                rate,
+                            )
+                        } else null
+                        if (xrunWarning != nextWarning) xrunWarning = nextWarning
+                        lastXrunCount = snap.nativeRecoveredXruns
+                        lastXrunNanos = now
+                    }
+                } else {
+                    lastXrunCount = snap.nativeRecoveredXruns
+                    lastXrunNanos = now
+                }
+            }
+        } else {
+            if (xrunWarning != null) xrunWarning = null
+            lastXrunCount = -1L
+            lastXrunNanos = 0L
+        }
+    }
+
+    private fun onDiagnosticsExpandedChanged(expanded: Boolean) {
+        if (diagnosticsExpanded == expanded) return
+        diagnosticsExpanded = expanded
+        if (expanded) {
+            if (diagnosticsStatusText != statusText) diagnosticsStatusText = statusText
+            refreshTelemetry()
+        }
+        scheduleTelemetryTick()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        HapticService.addListener(serviceListener)
+    }
+
+    override fun onStop() {
+        isResumedUi = false
+        RealtimeSpectrum.foreground(false)
+        handler.removeCallbacks(telemetryTick)
+        handler.removeCallbacks(applyPendingSnapshot)
+        snapshotPosted.set(false)
+        HapticService.removeListener(serviceListener)
+        super.onStop()
     }
 
     override fun onResume() {
-        super.onResume()
+        isResumedUi = true
         RealtimeSpectrum.foreground(true)
+        super.onResume()
         updateSystemBarAppearance()
-        handler.removeCallbacks(refreshTask)
-        handler.post(refreshTask)
+        applyServiceSnapshot(HapticService.snapshot())
+        if (serviceRunning || diagnosticsExpanded) {
+            refreshTelemetry()
+        }
+        scheduleTelemetryTick()
     }
 
     override fun onPause() {
+        isResumedUi = false
         RealtimeSpectrum.foreground(false)
-        handler.removeCallbacks(refreshTask)
+        handler.removeCallbacks(telemetryTick)
         super.onPause()
     }
 
@@ -505,6 +742,8 @@ class MainActivity : ComponentActivity() {
         handler.removeCallbacks(gainWarningTick)
         handler.removeCallbacks(selfTestRefresh)
         handler.removeCallbacks(micTestRefresh)
+        handler.removeCallbacks(telemetryTick)
+        handler.removeCallbacks(applyPendingSnapshot)
         testEngine?.stop()
         micLoopbackEngine?.stop()
         super.onDestroy()
@@ -516,15 +755,31 @@ class MainActivity : ComponentActivity() {
 
     internal fun updateDsp(p: DspParameters, persist: Boolean = false) {
         if (p.mode == DspParameters.Mode.TACTILE && !ParameterStore.TACTILE_UI_ENABLED) return
-        if (!HapticService.applyParameters(p)) return
-        dspParameters = p
-        if (persist) prefs.setDspParameters(p)
+        val sanitized = sanitizeGainConsent(p)
+        if (!HapticService.applyParameters(sanitized)) return
+        dspParameters = sanitized
+        if (persist) prefs.setDspParameters(sanitized)
     }
 
-    internal fun saveDsp() { prefs.setDspParameters(dspParameters) }
+    internal fun saveDsp() { prefs.setDspParameters(sanitizeGainConsent(dspParameters)) }
+
     internal fun resetModeDsp() {
         updateDsp(DspParameters.original(dspParameters.gainPercent), persist = true)
     }
+
+    /** One-tap 0916C balanced reference (scenePreset 1) + 256x3 buffer, preserving gain, delayMs, gainStaging & active consent. */
+    internal fun applyHifiPreset() {
+        if (safetyExiting || gainWarningVisible) return
+        val hifi = applyScenePreset(dspParameters, presetIndex = 1)
+        updateDsp(hifi, persist = true)
+        // Index 4 = 256x3 (16.0 ms ring) over shm-v2.
+        if (isK80U && pcmBufferIndex != 4) {
+            setPcmBuffer(4)
+        }
+        xrunWarning = null
+        toast("已应用 0916C 均衡参考方案（256×3 缓冲，保留当前增益与同步）")
+    }
+
     internal fun clearPersonalSettings() {
         if (HapticService.isAlive() || testEngine != null || micLoopbackEngine != null) {
             toast("请先停止输出和自检，再清除全部设置")
@@ -532,15 +787,21 @@ class MainActivity : ComponentActivity() {
         }
         prefs.clearPersonalSettings()
         gainPercent = prefs.gainPercent()
-        dspParameters = prefs.dspParameters()
+        dspParameters = sanitizeGainConsent(prefs.dspParameters())
         HapticService.applyParameters(dspParameters)
         directPcmRoute = prefs.directPcmRoute()
-        replayAudio = prefs.replayAudio(); earpiece = prefs.earpiece()
-        themeMode = prefs.themeMode(); accentPalette = prefs.accentPalette(); reducedMotion = prefs.reducedMotion()
+        replayAudio = prefs.replayAudio()
+        earpiece = prefs.earpiece()
+        themeMode = prefs.themeMode()
+        accentPalette = prefs.accentPalette()
+        reducedMotion = prefs.reducedMotion()
         uiHapticsEnabled = prefs.uiHaptics()
         pcmBufferIndex = prefs.pcmBufferConfig().index
+        pcmBufferStatus = "下次启动使用 ${PcmBufferConfig.at(pcmBufferIndex).label()}"
+        xrunWarning = null
         updateSystemBarAppearance()
     }
+
     internal fun exportDiagnostics() {
         val json = org.json.JSONObject()
         json.put("schema", 1).put("application_version", packageManager.getPackageInfo(packageName, 0).versionName)
@@ -557,6 +818,7 @@ class MainActivity : ComponentActivity() {
                 .put("alsa_success_frames", if (s.nativeFrames < 0) org.json.JSONObject.NULL else s.nativeFrames)
                 .put("native_recovered_xruns", if (s.nativeRecoveredXruns < 0) org.json.JSONObject.NULL else s.nativeRecoveredXruns)
                 .put("native_discarded_frames", s.nativeDiscardedFrames).put("native_resyncs", s.nativeResyncs)
+                .put("native_overwritten_doorbells", s.nativeOverwrittenDoorbells)
                 .put("native_observed_age_ms", if (s.nativeObservedNanos == 0L) org.json.JSONObject.NULL else (System.nanoTime() - s.nativeObservedNanos) / 1_000_000)
                 .put("writer_queue_frames", s.queuedFrames).put("writer_queue_ms", s.queuedFrames / 48.0)
                 .put("processing_queue_upper_frames", s.processingQueueFrames).put("processing_drop_frames", s.processingDroppedFrames)
@@ -569,18 +831,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateSystemBarAppearance() {
-        val night = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         val useDarkSurfaces = when (themeMode) {
             1 -> false
             2 -> true
-            else -> night == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            else -> night == Configuration.UI_MODE_NIGHT_YES
         }
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !useDarkSurfaces
-            isAppearanceLightNavigationBars = !useDarkSurfaces
+        val barStyle = if (useDarkSurfaces) {
+            SystemBarStyle.dark(PlatformColor.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(PlatformColor.TRANSPARENT, PlatformColor.TRANSPARENT)
         }
-        window.statusBarColor = PlatformColor.TRANSPARENT
-        window.navigationBarColor = PlatformColor.TRANSPARENT
+        enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
     }
 }
-

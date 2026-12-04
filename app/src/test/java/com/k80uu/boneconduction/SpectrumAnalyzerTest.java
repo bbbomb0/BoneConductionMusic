@@ -60,9 +60,12 @@ public class SpectrumAnalyzerTest {
         byte[] dry=new PcmProcessor(48000).process(stereo,stereo.length,original),before=dry.clone();
         RealtimeSpectrum.observe();RealtimeSpectrum.foreground(true);
         try(RealtimeSpectrum tap=new RealtimeSpectrum()){
-            tap.offer(dry);tap.drainLatest();assertArrayEquals(before,dry);double[] x=new double[2048];tap.copyLatest(x);
+            for(int offset=0;offset<dry.length;offset+=1024)tap.offer(Arrays.copyOfRange(dry,offset,Math.min(offset+1024,dry.length)));
+            tap.drainLatest();assertArrayEquals(before,dry);double[] x=new double[2048];tap.copyLatest(x);
             assertTrue(analyze(x)[new SpectrumAnalyzer().bandForHz(8000)]>.8);
-            tap.offer(new PcmProcessor(48000).process(stereo,stereo.length,original.buildUpon().lowPass(true,100).build()));tap.drainLatest();tap.copyLatest(x);
+            byte[] filtered=new PcmProcessor(48000).process(stereo,stereo.length,original.buildUpon().lowPass(true,100).build());
+            for(int offset=0;offset<filtered.length;offset+=1024)tap.offer(Arrays.copyOfRange(filtered,offset,Math.min(offset+1024,filtered.length)));
+            tap.drainLatest();tap.copyLatest(x);
             assertTrue(analyze(x)[new SpectrumAnalyzer().bandForHz(8000)]<.5);
         }finally{RealtimeSpectrum.unobserve();RealtimeSpectrum.foreground(false);}
     }
@@ -105,5 +108,23 @@ public class SpectrumAnalyzerTest {
             float[] levels=analyze(x);SpectrumAnalyzer mapping=new SpectrumAnalyzer();
             assertEquals(mapping.bandForHz(1000),peak(levels));
         }finally{RealtimeSpectrum.unobserve();RealtimeSpectrum.foreground(false);}
+    }
+    @Test public void oversizedOddOfferPreservesS16ByteAlignmentAndSetActiveGates(){
+        RealtimeSpectrum.observe();RealtimeSpectrum.setActive(true);
+        try(RealtimeSpectrum tap=new RealtimeSpectrum()){
+            byte[] oddBig=new byte[1921];
+            for(int i=0;i<960;i++){oddBig[2*i]=1;oddBig[2*i+1]=0;}
+            oddBig[1920]=0x55;
+            tap.offer(oddBig);
+            byte[] next=new byte[1920];
+            for(int i=0;i<960;i++){next[2*i]=0x02;next[2*i+1]=0x00;}
+            tap.offer(next);
+            tap.drainLatest();
+            double[] last=new double[4];
+            assertTrue(tap.copyLatest(last)>0);
+            for(int i=0;i<4;i++)assertEquals(2.0/32768.0,last[i],1e-12);
+            RealtimeSpectrum.setActive(false);
+            assertFalse(RealtimeSpectrum.foreground());
+        }finally{RealtimeSpectrum.unobserve();RealtimeSpectrum.setActive(false);}
     }
 }

@@ -47,6 +47,23 @@ static bool capture(const char* exe, const char* a, const char* b, const char* c
     while (waitpid(pid, &status, 0) < 0) if (errno != EINTR) return false;
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
+// Fixed root-safe allowlist matching pcm_route.sh; never reads external env vars.
+static const char* resolve_tinymix() {
+    static const char* kCandidates[] = {
+        "/system_ext/bin/tinymix",
+        "/system/bin/tinymix",
+        "/vendor/bin/tinymix",
+        "/odm/bin/tinymix"
+    };
+    char probe[256];
+    for (size_t i = 0; i < sizeof(kCandidates) / sizeof(kCandidates[0]); ++i) {
+        if (access(kCandidates[i], X_OK) != 0) continue;
+        if (capture(kCandidates[i], "-D", "0", "Haptics Source", probe, sizeof(probe))) {
+            return kCandidates[i];
+        }
+    }
+    return nullptr;
+}
 static bool probe_file(const char* path, haptic_stop_evidence* evidence) {
     int fd=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
     if(fd<0)return false;
@@ -68,10 +85,12 @@ static bool profile() {
         && probe_file("/vendor/lib64/hw/audio.primary.mediatek.so",&evidence);
 }
 static bool controls_off() {
+    const char* tinymix = resolve_tinymix();
+    if (!tinymix) return false;
     const char* names[] = {"Haptics Source", "I2SOUT4_CH3 DL8_CH1", "I2SOUT4_CH4 DL8_CH2"};
     char text[256];
     for (int i = 0; i < 3; ++i) {
-        if (!capture("/system/bin/tinymix", "-D", "0", names[i], text, sizeof(text))) return false;
+        if (!capture(tinymix, "-D", "0", names[i], text, sizeof(text))) return false;
         if (i == 0 ? !strstr(text, ">Off ") : !strstr(text, ": Off\n")) return false;
     }
     return true;
@@ -79,7 +98,7 @@ static bool controls_off() {
 static bool writer_gone(int dir) {
     char pid[32], start[32], path[80], stat[1024];
     if (!field(dir, "writer_pid", pid, sizeof(pid)) || !field(dir, "writer_start", start, sizeof(start))) return false;
-    for (const char* p = pid; *p; ++p) if (!isdigit(*p)) return false;
+    for (const char* p = pid; *p; ++p) if (!isdigit(static_cast<unsigned char>(*p))) return false;
     if (!strcmp(pid, "0")) return true;
     snprintf(path, sizeof(path), "/proc/%s/stat", pid);
     int fd = open(path, O_RDONLY | O_CLOEXEC);
@@ -106,7 +125,7 @@ int main(int argc, char** argv) {
         return ok?0:10;
     }
     if (getuid() != 0 || argc != 2 || !*argv[1] || strlen(argv[1]) > 80) return failure("arguments_or_uid", 2);
-    for (const char* p = argv[1]; *p; ++p) if (!isalnum(*p) && *p != '-' && *p != '_') return failure("token", 2);
+    for (const char* p = argv[1]; *p; ++p) if (!isalnum(static_cast<unsigned char>(*p)) && *p != '-' && *p != '_') return failure("token", 2);
     int root = open("/data/adb/soundengine", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
     int dir = root < 0 ? -1 : openat(root, "pcm-state", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
     struct stat held = {}, gate = {};

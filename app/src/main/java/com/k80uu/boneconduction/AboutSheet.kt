@@ -183,7 +183,7 @@ private fun AboutOverview(
 ) {
     val context = LocalContext.current
     val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
-    val version = packageInfo.versionName ?: "1.3.0"
+    val version = packageInfo.versionName ?: "1.3.5"
     val versionCode = packageInfo.longVersionCode
 
     LazyColumn(
@@ -338,7 +338,7 @@ private fun AboutOverview(
                 )
                 ArrowPreference(
                     title = "版本记录",
-                    summary = "1.3.0 更新与历史版本",
+                    summary = "1.3.5 更新与历史版本",
                     onClick = { onOpenPage(AboutPage.History) },
                 )
                 ArrowPreference(
@@ -494,6 +494,7 @@ private fun EngineDetails() {
 @Composable
 private fun VersionHistory() {
     val entries = listOf(
+        "1.3.5 · 2026-12-04" to "升级 schema=2 DSP 与 12 套 0916C 场景预设（默认按实测 F0=130 Hz 陷波与 58 Hz 次声波滤波），修复 RBJ peaking/highShelf、lookahead 环绕/爆音、splitDynamics 抽吸与频谱字节对齐；升级 32 槽 shm-v2（AArch64 dmb ishld 屏障）、512 帧突发缓冲与 IRQ 612 核心隔离，实测稳态 XRUN 归零（代价为 +18.9~20.8 ms 播放延迟缓冲）；零 fork 路由监督器、后台零渲染，并收紧高增益安全确认",
         "1.3.0 · 2026-12-01" to "真实 32 频带频谱与处理模式、人声清晰；音频同步与九档缓冲可调，默认 128×4；整理 Miuix 主题、页面动效与界面触感；改善连续切歌后的延迟追赶；加入 dali 停止协议验证，修复重复停止的释放误报",
         "1.2.6 · 2026-12-01" to "完善 PCM 路由所有权、异常退出回收与停止确认；已验证的 dali ROM 通过原厂 STOP 消息与 ACK 交还 A2H 策略",
         "1.2.5" to "0916C PCM 直通、66% 起的增益安全确认、无 Shizuku 引擎，以及原生 Miuix 控件和完整关于页",

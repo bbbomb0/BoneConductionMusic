@@ -27,7 +27,14 @@
 
 > 专用 PCM 已在 **REDMI K80 Ultra / dali / 25060RK16C** 验证，需要 Root 授权。其他设备使用系统实际提供的兼容触觉能力，不代表支持相同的 PCM 路由
 
-## 1.3.0，有什么变化
+## 1.3.5，有什么变化
+
+- **schema=2 DSP 与 12 套 0916C 场景预设**：默认按 CS40L26A 实测 `F0 = 130.0 Hz` 陷波与 `58 Hz` 次声波高通，修复 RBJ `peaking`/`highShelf`、Nyquist 钳位、lookahead 真峰值限幅爆音/环绕与分频抽吸（离线 432 s 零硬削波，4× FFT 真峰值 `−0.60 dBmfs`，线圈 `I²R` `0.64×`，热路径 `25.18 µs` / `0 B` 分配）
+- **32 槽 `shm-v2` 与稳态零 XRUN**：API 33+ 共享内存环扩至 `32` 槽（`64 KiB`，门铃减少 `−46.1%`），AArch64 `dmb ishld` seqlock 屏障；`512 fr` 突发缓冲 + `IRQ 612` 迁移至 `CPU4`，实机 `416 s`（`19.92M` 帧）稳态 `recovered_xruns = 0`（代价为 SHM→Mic 延迟 `+18.9 ~ +20.8 ms`：`12.83 → 31.75–33.65 ms`）
+- **零 fork 监督与更低功耗**：`pcm_route.sh --watch` 重构为零外部 fork（CPU `−76.6%` / VCS `−98.4%`）；前台 CPU `−34.9%`（RenderThread `−58.7%`），切后台频谱与渲染 `0.000%`（总 CPU `5.25%`）；消除 1 Hz `NotifySyncService` 异常日志
+- **高增益安全确认收紧与回归测试**：`commitGain()` 不再无条件授予或持久化 `highGainConsent=true`；`116 / 116` JUnit 与 `49 / 49` 离线全曲门禁通过，实机归一化 IMU 振幅 `−4.56 dB`（离线预测 `−4.59 dB`），`300–3.5 kHz` 声学相干性提升 `3.0×–9.8×`
+
+### 1.3.0 基线特性
 
 - **看见频率**：播放页以真实的处理后 PCM 绘制 32 个频带，低频在左、高频在右；暂停或停止后安静下来
 - **调整听感**：原曲、人声清晰与自定义处理；按需展开高低通、弱音抑制、动态压缩和峰值控制，常用设置保持直白
@@ -40,14 +47,15 @@
 
 ## 下载
 
-从 [GitHub Releases](https://github.com/bbbomb0/SoundEngine/releases/latest) 下载 **SoundEngine-1.3.0-build15-debug.apk**，校验文件见同页 `SHA256SUMS.txt`
+从 [GitHub Releases](https://github.com/bbbomb0/SoundEngine/releases/latest) 下载 **SoundEngine-1.3.5-build16-debug.apk**，校验文件见同页 `SHA256SUMS.txt`
 
 | 版本 | 用途 |
 |---|---|
-| [1.3.0 / build15](https://github.com/bbbomb0/SoundEngine/releases/tag/v1.3.0) | 当前完整开源版：处理模式、真实频谱、缓冲切换与停止确认修复 |
+| [1.3.5 / build16](https://github.com/bbbomb0/SoundEngine/releases/tag/v1.3.5) | 当前推荐版：`schema=2` DSP 与 12 套场景预设、32 槽 `shm-v2`、稳态零 XRUN 与功耗优化 |
+| [1.3.0 / build15](https://github.com/bbbomb0/SoundEngine/releases/tag/v1.3.0) | 历史基线版：处理模式、真实频谱、缓冲切换与停止确认修复 |
 | [1.2.6 / build12](https://github.com/bbbomb0/SoundEngine/releases/tag/v1.2.6) | PR #1 的原始验收包：PCM 生命周期与原厂 A2H 交接 |
 
-APK 沿用此前的 **Debug 测试签名**。1.3.0 的应用包名改为 **io.github.bbbomb0.soundengine**，旧版为 com.k80uu.boneconduction，Android 会将其作为独立应用安装，不能覆盖旧包或自动继承设置与权限。请在新包确认增益并重新授予 Root、录音与捕获权限，验证后再决定是否移除旧包；本次开发设备已单独备份并迁移设置，普通安装不会自动执行迁移。Release 中另存的 build14 原包仅用于验收对照，日常使用请选择 1.3.0 包
+APK 沿用 **1.3.0 相同的 Debug 测试签名与应用包名 `io.github.bbbomb0.soundengine`**，可直接覆盖升级 1.3.0 并保留设置（若需回滚到 1.3.0，请同时备份/恢复 `bone_music.xml`）。从 1.2.6 及更早版本（`com.k80uu.boneconduction`）升级时，1.3.0+ 的应用包名已改为 **io.github.bbbomb0.soundengine**，旧版为 com.k80uu.boneconduction，Android 会将其作为独立应用安装，不能覆盖旧包或自动继承设置与权限。请在新包确认增益并重新授予 Root、录音与捕获权限，验证后再决定是否移除旧包；本次开发设备已单独备份并迁移设置，普通安装不会自动执行迁移。Release 中另存的 build14 原包仅用于验收对照，日常使用请选择 1.3.0 包
 
 ## 快速开始
 
@@ -100,7 +108,7 @@ PCM 与原厂 A2H 是两条互斥的输出路由。本 App 的歌曲直通使用
 
 ### 已知边界
 
-- 当前设备的 EPIPE 恢复计数仍可能增长，根因待确认；它不是完整的硬件 XRUN 遥测，听感正常也不等于零欠载
+- 1.3.5 通过 `512 fr` 突发缓冲、FIFO 托管与 `1.5 ms` lookahead 在实机 `416 s` 测试中将稳态 `recovered_xruns` 降至 `0`（仅停止 EOF 阶段有 1 次良性 `teardown_eof_xruns`），代价是 SHM→Mic 播放延迟增加 **`+18.9 ~ +20.8 ms`**（`12.83 → 31.75–33.65 ms`）；`CS40L26A` `IRQ 610` VBST 降压仍为 `1.92/s`（受限于厂商 DT 策略）
 - dali 停止探针对 15 份不同 HAL 做过静态正例和 8 个负例检查，不等于多台设备或所有 ROM 已通过实机验收
 - 1.3.0 继承 build14 功能基线的实机反馈；发布整理另改版本标识、版本记录、代码贡献者署名、工程名与应用包名，没有把旧包的 15 分钟长测写成新包重测
 - 其他机型、蓝牙、USB 等路径需要各自验证，不据此承诺同等效果

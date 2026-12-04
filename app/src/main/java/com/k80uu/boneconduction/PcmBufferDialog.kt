@@ -49,7 +49,7 @@ internal fun PcmBufferDialog(
                 color = MiuixTheme.colorScheme.onSurface,
             )
             Text(
-                text = "每块帧数 × 缓冲段数，默认 128×4；更小通常等待更少，也更容易供给不及时；播放中点选即切换，振动可能短暂停顿",
+                text = "每块帧数 × 缓冲段数：128×4（10.7 ms）为低延迟平衡推荐，256×3（16.0 ms）抗欠载最稳；128×2（5.3 ms）低于系统采集突发周期易引发欠载破音；播放中点选即切换",
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -75,7 +75,7 @@ internal fun PcmBufferDialog(
                                         onSelect(index)
                                         onDismissRequest()
                                     },
-                                ) { Text(config.label(), style = MiuixTheme.textStyles.button) }
+                                ) { Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) { Text(config.label(), style = MiuixTheme.textStyles.button); Text(String.format(java.util.Locale.ROOT, "%.1f ms", config.ringMs()), style = MiuixTheme.textStyles.footnote2) } }
                             }
                             repeat(columns - indices.size) { Spacer(Modifier.weight(1f)) }
                         }

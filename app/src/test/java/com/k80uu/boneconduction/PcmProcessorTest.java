@@ -86,6 +86,37 @@ public class PcmProcessorTest {
         assertEquals(0,peak(Arrays.copyOfRange(b,0,960)));assertTrue(peak(Arrays.copyOfRange(b,960,964))>0);
         assertThrows(IllegalArgumentException.class,()->new DspParameters.Builder().delay(-9).build());
     }
+    @Test public void lookaheadLimitsInterpolatedPeaksAndKeepsOriginalBypassUntouched(){
+        DspParameters dry=new DspParameters.Builder().mode(DspParameters.Mode.TACTILE).gain(100).build();
+        DspParameters limited=dry.buildUpon().lookahead(true).build();
+        short[] stereo=new short[1024*2];
+        short[] pattern={-7000,7000,7000,-7000};
+        for(int frame=0;frame<stereo.length/2;frame++)stereo[frame*2]=stereo[frame*2+1]=pattern[frame&3];
+        byte[] baseline=new PcmProcessor(48000).process(stereo,stereo.length,dry);
+        byte[] protectedPcm=new PcmProcessor(48000).process(stereo,stereo.length,limited);
+        assertEquals(7000,PcmProcessorTest.peak(baseline));
+        assertTrue("inter-sample overshoot should engage the lookahead limiter",
+                PcmProcessorTest.peak(protectedPcm)<PcmProcessorTest.peak(baseline));
+        int first=-1;
+        for(int frame=0;frame<protectedPcm.length/2;frame++){
+            if((protectedPcm[frame*2]|protectedPcm[frame*2+1])!=0){first=frame;break;}
+        }
+        assertEquals(72,first);
+
+        DspParameters longDelay=limited.buildUpon().delay(100).build();
+        short[] impulse=new short[6000*2];impulse[0]=impulse[1]=1000;
+        byte[] delayed=new PcmProcessor(48000).process(impulse,impulse.length,longDelay);
+        first=-1;
+        for(int frame=0;frame<delayed.length/2;frame++){
+            if((delayed[frame*2]|delayed[frame*2+1])!=0){first=frame;break;}
+        }
+        assertEquals("maximum sync delay plus 72-frame lookahead",4800+72,first);
+
+        DspParameters original=DspParameters.original(35).buildUpon().lookahead(true).build();
+        short[] shortInput={1000,1000,-1200,-1200,3000,3000};
+        assertArrayEquals(new PcmProcessor(48000).process(shortInput,shortInput.length,DspParameters.original(35)),
+                new PcmProcessor(48000).process(shortInput,shortInput.length,original));
+    }
     @Test public void invalidNaNAndCarrierInOriginalAreRejected(){
         assertThrows(IllegalArgumentException.class,()->new DspParameters.Builder().lowMix(Double.NaN).build());
         assertThrows(IllegalArgumentException.class,()->new DspParameters.Builder().carrier(true,170).build());
